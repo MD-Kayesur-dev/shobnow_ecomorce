@@ -12,46 +12,33 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import DashboardCard from "./DashboardCard";
-import { MOCK_PRODUCTS } from "@/data/data";
+import { useGetAdminOrdersQuery } from "@/redux/features/admin/ordersApi";
+import { useGetAdminProductsQuery } from "@/redux/features/admin/productsApi";
 
-const RECENT_ORDERS_PREVIEW = [
-  {
-    id: "SN-98241",
-    customer: "Ayesha Rahman",
-    items: "Cosrx Snail Essence + 1 more",
-    total: 4550,
-    status: "Pending",
-    time: "Today, 11:20 AM",
-  },
-  {
-    id: "SN-98240",
-    customer: "Farhana Islam",
-    items: "Anua Heartleaf Toner + 1 more",
-    total: 3200,
-    status: "Processing",
-    time: "Today, 09:45 AM",
-  },
-  {
-    id: "SN-98239",
-    customer: "Tasnim Chowdhury",
-    items: "Laneige Lip Sleeping Mask",
-    total: 3000,
-    status: "Shipped",
-    time: "Yesterday, 04:15 PM",
-  },
-  {
-    id: "SN-98238",
-    customer: "Nusrat Jahan",
-    items: "Celimax Noni Energy Ampoule",
-    total: 2150,
-    status: "Delivered",
-    time: "Nov 08, 2026",
-  },
-];
+const ORDER_STATUS_TONES: Record<string, string> = {
+  PENDING_PAYMENT: "bg-amber-50 text-amber-600",
+  PAYMENT_REVIEW: "bg-orange-50 text-orange-600",
+  PAYMENT_CONFIRMED: "bg-indigo-50 text-indigo-600",
+  DELIVERY_CONFIRMED: "bg-emerald-50 text-emerald-600",
+  CANCELLED: "bg-rose-50 text-rose-600",
+};
 
 const AdminDashboard = () => {
-  // Low stock products preview from mock products
-  const lowStockPreview = MOCK_PRODUCTS.filter((p) => p.stockQuantity <= 5).slice(0, 4);
+  const {
+    data: ordersResponse,
+    isLoading: ordersLoading,
+    isError: ordersError,
+  } = useGetAdminOrdersQuery({ page: 1, limit: 4 });
+  const {
+    data: lowStockResponse,
+    isLoading: lowStockLoading,
+    isError: lowStockError,
+  } = useGetAdminProductsQuery({ page: 1, limit: 4, inventoryStatus: "LOW_STOCK" });
+  const recentOrders = ordersResponse?.data ?? [];
+  const lowStockProducts = lowStockResponse?.data ?? [];
+
+  const formatStatus = (status: string) =>
+    status.toLowerCase().replace(/_/g, " ").replace(/^\w/, (letter) => letter.toUpperCase());
 
   return (
     <div className="space-y-6">
@@ -62,7 +49,7 @@ const AdminDashboard = () => {
             Store Overview & Control Center
           </h1>
           <p className="text-sm text-gray-500 mt-1">
-            Real-time sales, order processing status, and inventory insights.
+            Current sales, order processing status, and inventory insights.
           </p>
         </div>
 
@@ -140,7 +127,7 @@ const AdminDashboard = () => {
             <h3 className="text-sm font-bold text-gray-900 group-hover:text-primary transition-colors">
               Categories & Brands
             </h3>
-            <p className="text-[11px] text-gray-400 mt-0.5">12 Categories & Partners</p>
+            <p className="text-[11px] text-gray-400 mt-0.5">Manage categories & brands</p>
           </div>
         </Link>
 
@@ -180,36 +167,38 @@ const AdminDashboard = () => {
           </div>
 
           <div className="divide-y divide-gray-100 ">
-            {RECENT_ORDERS_PREVIEW.map((order) => (
-              <div key={order.id} className="py-3 flex items-center justify-between gap-3 text-sm">
-                <div>
-                  <p className="font-semibold text-gray-900 flex items-center gap-2">
-                    <span>#{order.id}</span>
-                    <span className="text-xs text-gray-400 font-normal">• {order.customer}</span>
-                  </p>
-                  <p className="text-xs text-gray-500 mt-0.5">{order.items}</p>
-                </div>
+            {ordersLoading && <p className="py-4 text-sm text-gray-500">Loading recent orders...</p>}
+            {ordersError && <p className="py-4 text-sm text-rose-600">Could not load recent orders.</p>}
+            {!ordersLoading && !ordersError && recentOrders.length === 0 && (
+              <p className="py-4 text-sm text-gray-500">No orders are available.</p>
+            )}
+            {!ordersError && recentOrders.map((order) => {
+              const firstItem = order.items[0]?.productName;
+              const itemSummary = firstItem
+                ? `${firstItem}${order.items.length > 1 ? ` + ${order.items.length - 1} more` : ""}`
+                : "No line items";
 
-                <div className="text-right shrink-0">
-                  <p className="font-bold text-gray-900 ">
-                    ৳{order.total.toLocaleString()}
-                  </p>
-                  <span
-                    className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold mt-0.5 ${
-                      order.status === "Delivered"
-                        ? "bg-emerald-50 text-emerald-600"
-                        : order.status === "Shipped"
-                        ? "bg-blue-50 text-blue-600"
-                        : order.status === "Processing"
-                        ? "bg-indigo-50 text-indigo-600"
-                        : "bg-amber-50 text-amber-600"
-                    }`}
-                  >
-                    {order.status}
-                  </span>
+              return (
+                <div key={order.id} className="py-3 flex items-center justify-between gap-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-gray-900 flex items-center gap-2">
+                      <span>#{order.orderNumber}</span>
+                      <span className="truncate text-xs text-gray-400 font-normal">• {order.user?.name || order.recipientName}</span>
+                    </p>
+                    <p className="truncate text-xs text-gray-500 mt-0.5">{itemSummary}</p>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <p className="font-bold text-gray-900">
+                      ৳{Number(order.total).toLocaleString()}
+                    </p>
+                    <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold mt-0.5 ${ORDER_STATUS_TONES[order.status] || "bg-gray-100 text-gray-600"}`}>
+                      {formatStatus(order.status)}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
@@ -231,24 +220,27 @@ const AdminDashboard = () => {
           </div>
 
           <div className="divide-y divide-gray-100 ">
-            {lowStockPreview.map((prod) => (
-              <div key={prod.id} className="py-2.5 flex items-center justify-between gap-3 text-sm">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <img
-                    src={prod.image}
-                    alt={prod.name}
-                    className="w-9 h-9 rounded-lg object-cover bg-gray-100 shrink-0"
-                  />
+            {lowStockLoading && <p className="py-4 text-sm text-gray-500">Loading low-stock products...</p>}
+            {lowStockError && <p className="py-4 text-sm text-rose-600">Could not load inventory warnings.</p>}
+            {!lowStockLoading && !lowStockError && lowStockProducts.length === 0 && (
+              <p className="py-4 text-sm text-gray-500">No low-stock products found.</p>
+            )}
+            {!lowStockError && lowStockProducts.map((product) => (
+              <div key={product.id} className="py-2.5 flex items-center justify-between gap-3 text-sm">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gray-100 text-gray-500">
+                    <Package className="h-4 w-4" />
+                  </div>
                   <div className="min-w-0 truncate">
-                    <p className="font-semibold text-gray-900 truncate">
-                      {prod.name}
+                    <p className="font-semibold text-gray-900 truncate">{product.name}</p>
+                    <p className="text-xs text-gray-400">
+                      {product.sku || "No SKU"} • ৳{Number(product.salePrice ?? product.price).toLocaleString()}
                     </p>
-                    <p className="text-xs text-gray-400">{prod.brand} • ৳{prod.price.toLocaleString()}</p>
                   </div>
                 </div>
 
                 <span className="shrink-0 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-600 border border-amber-200/50">
-                  {prod.stockQuantity} in stock
+                  {product.stock} in stock
                 </span>
               </div>
             ))}

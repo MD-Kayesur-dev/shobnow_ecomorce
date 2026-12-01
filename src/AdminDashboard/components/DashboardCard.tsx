@@ -1,41 +1,63 @@
 // src/components/AdminDashboard/Dashboard/DashboardCard.tsx
 import { TrendingUp, ShoppingBag, Users, AlertCircle } from "lucide-react";
+import { useGetAdminOrderSummaryQuery } from "@/redux/features/admin/ordersApi";
+import { useGetInventorySummaryQuery } from "@/redux/features/admin/productsApi";
+import { useGetManagedUsersQuery } from "@/redux/features/admin/usersApi";
 
 const DashboardCard = () => {
+  const { data: orderResponse, isLoading: ordersLoading, isError: ordersError } = useGetAdminOrderSummaryQuery();
+  const { data: inventoryResponse, isLoading: inventoryLoading, isError: inventoryError } = useGetInventorySummaryQuery();
+  const { data: usersResponse, isLoading: usersLoading, isError: usersError } = useGetManagedUsersQuery({ page: 1, limit: 1 });
+  const paidRevenue = orderResponse?.data?.paidRevenue;
+  const totalOrders = orderResponse?.data?.totalOrders;
+  const activeCustomers = usersResponse?.meta?.summary?.active;
+  const lowStockCount = inventoryResponse?.data?.lowStock;
+
+  const valueText = (
+    value: number | undefined,
+    isLoading: boolean,
+    isError: boolean,
+    format: (value: number) => string = (count) => count.toLocaleString(),
+  ) => {
+    if (isLoading) return "Loading...";
+    if (isError || value === undefined) return "Unavailable";
+    return format(value);
+  };
+
   const metricsData = [
     {
       title: "Total Sales Revenue",
-      amount: "৳ 1,48,250",
-      change: "+18.4%",
-      isPositive: true,
-      unit: "vs last week",
+      amount: valueText(paidRevenue, ordersLoading, ordersError, (amount) => `৳ ${amount.toLocaleString()}`),
+      change: ordersError ? "API error" : "Confirmed payments",
+      isPositive: !ordersError && paidRevenue !== undefined,
+      unit: "all-time paid revenue",
       icon: TrendingUp,
       accent: "primary",
     },
     {
       title: "Total Orders",
-      amount: "128",
-      change: "+12",
-      isPositive: true,
-      unit: "new orders today",
+      amount: valueText(totalOrders, ordersLoading, ordersError),
+      change: ordersError ? "API error" : "All orders",
+      isPositive: !ordersError && totalOrders !== undefined,
+      unit: "all-time order count",
       icon: ShoppingBag,
       accent: "primary",
     },
     {
       title: "Active Customers",
-      amount: "1,240",
-      change: "+5.2%",
-      isPositive: true,
-      unit: "registered users",
+      amount: valueText(activeCustomers, usersLoading, usersError),
+      change: usersError ? "API error" : "Active accounts",
+      isPositive: !usersError && activeCustomers !== undefined,
+      unit: "backend user summary",
       icon: Users,
       accent: "primary",
     },
     {
       title: "Inventory Alert",
-      amount: "6 Items",
-      change: "Action needed",
-      isPositive: false,
-      unit: "low stock warning",
+      amount: valueText(lowStockCount, inventoryLoading, inventoryError, (count) => `${count} Items`),
+      change: inventoryError ? "API error" : lowStockCount === undefined ? "Unavailable" : lowStockCount ? "Action needed" : "All clear",
+      isPositive: !inventoryError && lowStockCount === 0,
+      unit: "low-stock products",
       icon: AlertCircle,
       accent: "warning",
     },

@@ -1,210 +1,272 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Play } from "lucide-react";
-import { MOCK_PRODUCTS, Product } from "@/data/shopData";
+import { Eye } from "lucide-react";
+import { Product } from "@/data/shopData";
 import { FigmaProductCard } from "@/components/Home/LandingPage/NewArrivalsSection";
 import NewsletterVIP from "@/components/Home/LandingPage/NewsletterVIP";
 import ProductQuickViewModal from "@/components/Shop/ProductQuickViewModal";
-import reelModelImg from "@/assets/banners/top-selling-reel-card.png";
-import bannerSkincare from "@/assets/banners/banner-skincare.jpg";
-import bannerAugust from "@/assets/banners/banner-august-deals.jpg";
-import bannerMakeup from "@/assets/banners/banner-makeup.jpg";
-import heroSpray from "@/assets/banners/hero-spray-banner.jpg";
+import {
+  mapStoreProductToUi,
+  useAddWishlistItemMutation,
+  useGetStoreProductsQuery,
+  useGetWishlistQuery,
+  useRemoveWishlistItemMutation,
+} from "@/redux/features/storefront/storefrontApi";
+import { useGetPromoCarouselBannersQuery } from "@/redux/features/promoCarousel/promoCarouselApi";
+import { useAppSelector } from "@/redux/hooks/redux-hook";
+import { getImageUrl } from "@/utils/imageUrl";
 import { toast } from "sonner";
-
-// 16 Reel items to populate the 4x4 Grid specified in Figma
-interface ReelItem {
-  id: string;
-  reelImage: string;
-  name: string;
-  price: string;
-  thumbImage: string;
-  productSlug?: string;
-}
 
 export const TopSelling: React.FC = () => {
   const [activeBannerIndex, setActiveBannerIndex] = useState(0);
-  const [visibleReelCount, setVisibleReelCount] = useState(16);
+  const [visibleProductCount, setVisibleProductCount] = useState(16);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
-  const [wishlist, setWishlist] = useState<Record<string, boolean>>({});
+  const user = useAppSelector((state) => state.auth.user);
 
-  const banners = [bannerSkincare, bannerAugust, bannerMakeup, heroSpray];
+  const {
+    data: bestsellerResponse,
+    isLoading: bestsellersLoading,
+    isError: bestsellersError,
+    refetch: refetchBestsellers,
+  } = useGetStoreProductsQuery({ page: 1, limit: 50, sort: "bestselling" });
+  const {
+    data: arrivalsResponse,
+    isLoading: arrivalsLoading,
+    isError: arrivalsError,
+    refetch: refetchArrivals,
+  } = useGetStoreProductsQuery({ page: 1, limit: 10, sort: "newest" });
+  const {
+    data: bannersResponse,
+    isLoading: bannersLoading,
+    isError: bannersError,
+    refetch: refetchBanners,
+  } = useGetPromoCarouselBannersQuery();
+  const { data: wishlistResponse, isError: wishlistError } = useGetWishlistQuery(undefined, { skip: !user });
+  const [addWishlist] = useAddWishlistItemMutation();
+  const [removeWishlist] = useRemoveWishlistItemMutation();
 
-  // Map products into 16 Reel items using the user's uploaded Aurelia Glow / Reel assets
-  const reelItems: ReelItem[] = Array.from({ length: 16 }).map((_, idx) => {
-    const prod = MOCK_PRODUCTS[idx % MOCK_PRODUCTS.length];
-    return {
-      id: `reel-${idx + 1}`,
-      reelImage: reelModelImg,
-      name: prod?.name || "Aurelia Glow Renew Day Cream",
-      price: `$${(prod?.price ? (prod.price / 100).toFixed(2) : "12.00")}`,
-      thumbImage: prod?.image || reelModelImg,
-      productSlug: prod?.slug || "vivvira-collagen-firming-cream",
-    };
-  });
+  const bestsellers = (bestsellerResponse?.data || []).map(mapStoreProductToUi);
+  const newArrivals = (arrivalsResponse?.data || []).map(mapStoreProductToUi);
+  const banners = bannersResponse?.data || [];
+  const wishlistedProductIds = new Set(
+    (wishlistResponse?.data || []).map((entry) => entry.product.id),
+  );
 
-  // 10 New Arrival products for the 5x2 grid
-  const newArrivals = MOCK_PRODUCTS.slice(0, 10);
+  useEffect(() => {
+    if (activeBannerIndex >= banners.length) setActiveBannerIndex(0);
+  }, [activeBannerIndex, banners.length]);
 
-  const handleToggleWishlist = (product: Product) => {
-    setWishlist((prev) => {
-      const updated = !prev[product.id];
-      if (updated) {
-        toast.success(`Added ${product.name} to your wishlist!`);
-      } else {
+  useEffect(() => {
+    if (banners.length < 2) return;
+    const interval = window.setInterval(() => {
+      setActiveBannerIndex((current) => (current + 1) % banners.length);
+    }, 5000);
+    return () => window.clearInterval(interval);
+  }, [banners.length]);
+
+  const handleToggleWishlist = async (product: Product) => {
+    if (!user) {
+      toast.info("Sign in to save products to your wishlist.");
+      return;
+    }
+    if (wishlistError) {
+      toast.error("Could not load your wishlist. Please try again.");
+      return;
+    }
+
+    try {
+      if (wishlistedProductIds.has(product.id)) {
+        await removeWishlist(product.id).unwrap();
         toast.info(`Removed ${product.name} from wishlist.`);
+      } else {
+        await addWishlist({ productId: product.id }).unwrap();
+        toast.success(`Added ${product.name} to wishlist!`);
       }
-      return { ...prev, [product.id]: updated };
-    });
+    } catch (error) {
+      const message = (error as { data?: { message?: string | string[] } })?.data?.message;
+      toast.error(Array.isArray(message) ? message.join(" ") : message || "Could not update your wishlist. Please try again.");
+    }
   };
+
+  const banner = banners[activeBannerIndex];
 
   return (
     <div className="w-full bg-white dark:bg-[#090D14] text-gray-900 dark:text-gray-100 transition-colors duration-200 select-none overflow-hidden pb-16">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-8">
-        {/* ========================================================================= */}
-        {/* 1. HERO CAROUSEL BANNER (Figma: w-[1360px] h-80 rounded-3xl with 4 dots)  */}
-        {/* ========================================================================= */}
-        <div className="relative w-full h-64 sm:h-76 md:h-80 rounded-3xl overflow-hidden shadow-sm my-6 sm:my-10 bg-[#1E0F14]">
-          <img
-            src={banners[activeBannerIndex]}
-            alt="Top Selling Special"
-            className="w-full h-full object-cover transition-opacity duration-700"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent flex flex-col justify-end items-center p-5">
-            {/* 4 Pagination Dots (Exact Figma) */}
-            <div className="inline-flex items-center gap-1.5">
-              {banners.map((_, dotIdx) => (
-                <button
-                  key={dotIdx}
-                  type="button"
-                  onClick={() => setActiveBannerIndex(dotIdx)}
-                  aria-label={`Go to slide ${dotIdx + 1}`}
-                  className={`size-3 rounded-full transition-all duration-300 cursor-pointer ${
-                    activeBannerIndex === dotIdx
-                      ? "bg-white scale-110 shadow-xs"
-                      : "bg-zinc-800/60 hover:bg-zinc-700/80"
-                  }`}
+        <div className="relative my-6 sm:my-10 flex min-h-40 w-full items-center justify-center overflow-hidden rounded-3xl bg-[#1E0F14] shadow-sm sm:min-h-56 md:min-h-80">
+          {banner ? (
+            <>
+              <Link
+                to={banner.targetUrl || "/shop"}
+                aria-label={banner.title || "Shop this promotion"}
+                className="absolute inset-0"
+              >
+                <img
+                  src={getImageUrl(banner.image)}
+                  alt={banner.title || "Promotional banner"}
+                  className="h-full w-full object-cover"
                 />
-              ))}
+              </Link>
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+              {banners.length > 1 && (
+                <div className="absolute bottom-5 z-10 inline-flex items-center gap-1.5">
+                  {banners.map((item, index) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveBannerIndex(index)}
+                      aria-label={`Go to promotion ${index + 1}`}
+                      aria-pressed={activeBannerIndex === index}
+                      className={`size-3 rounded-full transition-all ${
+                        activeBannerIndex === index
+                          ? "bg-white scale-110 shadow-xs"
+                          : "bg-zinc-800/60 hover:bg-zinc-700/80"
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
+          ) : bannersLoading ? (
+            <p className="text-sm text-white">Loading promotions...</p>
+          ) : bannersError ? (
+            <div className="text-center text-sm text-white">
+              <p>Could not load promotions.</p>
+              <button type="button" onClick={() => void refetchBanners()} className="mt-2 underline">
+                Try again
+              </button>
             </div>
-          </div>
+          ) : (
+            <p className="text-sm text-white">No promotions are currently available.</p>
+          )}
         </div>
 
-        {/* ========================================================================= */}
-        {/* 2. REEL TOP SELLING 4x4 GRID (16 Cards matching Figma + uploaded image)    */}
-        {/* ========================================================================= */}
         <section className="w-full my-10 sm:my-14">
+          <div className="mb-8 text-center">
+            <h1 className="text-3xl sm:text-4xl font-bold font-faustina">Top Selling</h1>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 lg:gap-10 justify-items-center">
-            {reelItems.slice(0, visibleReelCount).map((reel) => (
-              <div
-                key={reel.id}
-                className="w-full max-w-[320px] sm:max-w-none h-[460px] sm:h-[480px] p-3 rounded-3xl shadow-[0px_8px_90px_0px_rgba(0,0,0,0.16)] hover:shadow-[0px_16px_90px_0px_rgba(0,0,0,0.26)] flex flex-col justify-end items-center relative overflow-hidden transition-all duration-300 group cursor-pointer border border-gray-100 dark:border-gray-800"
-                onClick={() => {
-                  const found = MOCK_PRODUCTS.find((p) => p.slug === reel.productSlug) || MOCK_PRODUCTS[0];
-                  setQuickViewProduct(found);
-                }}
+            {bestsellersLoading && <p className="col-span-full py-10 text-sm text-gray-500">Loading top-selling products...</p>}
+            {bestsellersError && (
+              <div className="col-span-full py-10 text-center text-sm text-rose-600">
+                <p>Could not load top-selling products.</p>
+                <button type="button" onClick={() => void refetchBestsellers()} className="mt-2 underline">
+                  Try again
+                </button>
+              </div>
+            )}
+            {!bestsellersLoading && !bestsellersError && bestsellers.length === 0 && (
+              <p className="col-span-full py-10 text-sm text-gray-500">No top-selling products are available.</p>
+            )}
+            {!bestsellersError && bestsellers.slice(0, visibleProductCount).map((product) => (
+              <button
+                key={product.id}
+                type="button"
+                onClick={() => setQuickViewProduct(product)}
+                aria-label={`Quick view ${product.name}`}
+                className="group relative flex h-[460px] w-full max-w-[320px] flex-col justify-end overflow-hidden rounded-3xl border border-gray-100 p-3 text-left shadow-[0px_8px_90px_0px_rgba(0,0,0,0.16)] transition-all duration-300 hover:shadow-[0px_16px_90px_0px_rgba(0,0,0,0.26)] dark:border-gray-800 sm:h-[480px] sm:max-w-none"
               >
-                {/* Background Reel Video/Photo */}
-                <img
-                  src={reel.reelImage}
-                  alt={reel.name}
-                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 pointer-events-none"
-                  loading="lazy"
-                />
-
-                {/* Subtle vignette overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 pointer-events-none" />
-
-                {/* Center Glassmorphism Play Button */}
-                <div className="size-16 p-1 bg-pink-100/20 rounded-full backdrop-blur-[3px] absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 inline-flex justify-center items-center shadow-lg group-hover:scale-115 transition-transform duration-300">
-                  <div className="size-7 flex items-center justify-center">
-                    <Play className="w-5 h-5 text-white fill-white ml-0.5 drop-shadow-sm" />
-                  </div>
-                </div>
-
-                {/* Bottom Card Product Info Overlay */}
-                <div className="self-stretch p-2 bg-white/95 dark:bg-[#121622]/95 backdrop-blur-xs rounded-xl inline-flex justify-start items-center gap-2.5 z-10 shadow-sm border border-white/60 dark:border-gray-700 transition-colors">
+                {product.image && (
                   <img
-                    src={reel.thumbImage}
-                    alt={reel.name}
-                    className="size-14 sm:size-16 rounded-lg object-cover bg-gray-50 dark:bg-gray-800 shrink-0"
+                    src={product.image}
+                    alt=""
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                     loading="lazy"
                   />
-                  <div className="flex-1 inline-flex flex-col justify-start items-start gap-1 overflow-hidden">
-                    <div className="self-stretch text-black dark:text-white text-base sm:text-lg font-semibold font-faustina font-['Faustina'] leading-tight line-clamp-1">
-                      {reel.name}
-                    </div>
-                    <div className="self-stretch text-gray-500 dark:text-gray-300 text-sm sm:text-base font-semibold font-faustina font-['Faustina'] leading-tight">
-                      {reel.price}
-                    </div>
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20" />
+                <Eye className="absolute left-1/2 top-1/2 z-10 h-8 w-8 -translate-x-1/2 -translate-y-1/2 text-white" />
+                <div className="relative z-10 flex items-center gap-2.5 rounded-xl border border-white/60 bg-white/95 p-2 dark:border-gray-700 dark:bg-[#121622]/95">
+                  {product.image && (
+                    <img
+                      src={product.image}
+                      alt=""
+                      className="size-14 shrink-0 rounded-lg bg-gray-50 object-cover dark:bg-gray-800 sm:size-16"
+                      loading="lazy"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-1 text-base font-semibold text-black dark:text-white sm:text-lg">
+                      {product.name}
+                    </p>
+                    <p className="text-sm font-semibold text-gray-600 dark:text-gray-300 sm:text-base">
+                      ৳{product.price.toLocaleString()}
+                    </p>
                   </div>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
 
-          {/* See more Button */}
-          <div className="w-full flex justify-center mt-10">
-            <button
-              type="button"
-              onClick={() => {
-                if (visibleReelCount < reelItems.length) {
-                  setVisibleReelCount(reelItems.length);
-                } else {
-                  toast.info("Showing all top-selling products.");
-                }
-              }}
-              className="h-10 px-6 py-2 bg-[#E9EBEE] dark:bg-gray-800 hover:bg-[#A20E4C] hover:text-white rounded-lg inline-flex justify-center items-center gap-1.5 text-slate-600 dark:text-gray-200 text-base font-semibold font-['Inter'] leading-5 transition-colors cursor-pointer"
-            >
-              See more
-            </button>
-          </div>
-        </section>
-
-        {/* ========================================================================= */}
-        {/* 3. NEW ARRIVAL 5-COL x 2-ROW GRID (10 Cards matching Figma)               */}
-        {/* ========================================================================= */}
-        <section className="w-full my-12 sm:my-16 pt-8 border-t border-gray-100 dark:border-gray-800">
-          <div className="text-center justify-center text-black dark:text-white text-4xl sm:text-5xl font-bold font-faustina font-['Faustina'] leading-[50.40px] mb-8 sm:mb-12">
-            New Arrival
-          </div>
-
-          {/* 5-Column x 2-Row Product Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4 mb-10">
-            {newArrivals.map((prod) => (
-              <FigmaProductCard
-                key={prod.id}
-                product={prod}
-                onQuickView={(p) => setQuickViewProduct(p)}
-              />
-            ))}
-          </div>
-
-          {/* See all Button */}
-          <div className="w-full flex justify-center">
+          {bestsellers.length > visibleProductCount && (
+            <div className="mt-10 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setVisibleProductCount((count) => Math.min(count + 16, bestsellers.length))}
+                className="h-10 rounded-lg bg-[#E9EBEE] px-6 py-2 text-base font-semibold text-slate-600 transition-colors hover:bg-[#A20E4C] hover:text-white dark:bg-gray-800 dark:text-gray-200"
+              >
+                Show more
+              </button>
+            </div>
+          )}
+          <div className="mt-5 text-center">
             <Link
-              to="/shop?sort=newest"
-              className="h-10 px-6 py-2 bg-[#E9EBEE] dark:bg-gray-800 hover:bg-[#A20E4C] hover:text-white rounded-lg inline-flex justify-center items-center gap-1.5 text-slate-600 dark:text-gray-200 text-base font-semibold font-['Inter'] leading-5 transition-colors"
+              to="/shop?sort=popularity"
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#E9EBEE] px-6 py-2 text-base font-semibold text-slate-600 transition-colors hover:bg-[#A20E4C] hover:text-white dark:bg-gray-800 dark:text-gray-200"
             >
-              See all
+              See all top-selling products
             </Link>
           </div>
         </section>
 
-        {/* ========================================================================= */}
-        {/* 4. NEWSLETTER VIP CONTAINER                                               */}
-        {/* ========================================================================= */}
+        <section className="w-full my-12 sm:my-16 border-t border-gray-100 pt-8 dark:border-gray-800">
+          <h2 className="mb-8 text-center text-4xl font-bold font-faustina sm:text-5xl">
+            New Arrivals
+          </h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4 mb-10">
+            {arrivalsLoading && <p className="col-span-full py-10 text-center text-sm text-gray-500">Loading new arrivals...</p>}
+            {arrivalsError && (
+              <div className="col-span-full py-10 text-center text-sm text-rose-600">
+                <p>Could not load new arrivals.</p>
+                <button type="button" onClick={() => void refetchArrivals()} className="mt-2 underline">
+                  Try again
+                </button>
+              </div>
+            )}
+            {!arrivalsLoading && !arrivalsError && newArrivals.length === 0 && (
+              <p className="col-span-full py-10 text-center text-sm text-gray-500">No new arrivals are available.</p>
+            )}
+            {!arrivalsError && newArrivals.map((product) => (
+              <FigmaProductCard
+                key={product.id}
+                product={product}
+                onQuickView={setQuickViewProduct}
+                isWishlisted={wishlistedProductIds.has(product.id)}
+                onToggleWishlist={handleToggleWishlist}
+              />
+            ))}
+          </div>
+          <div className="flex justify-center">
+            <Link
+              to="/shop?sort=newest"
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#E9EBEE] px-6 py-2 text-base font-semibold text-slate-600 transition-colors hover:bg-[#A20E4C] hover:text-white dark:bg-gray-800 dark:text-gray-200"
+            >
+              See all new arrivals
+            </Link>
+          </div>
+        </section>
+
         <div className="w-full my-8">
           <NewsletterVIP />
         </div>
       </div>
 
-      {/* Interactive Quick View Modal */}
       <ProductQuickViewModal
         product={quickViewProduct}
         isOpen={!!quickViewProduct}
         onClose={() => setQuickViewProduct(null)}
-        isWishlisted={quickViewProduct ? !!wishlist[quickViewProduct.id] : false}
+        isWishlisted={quickViewProduct ? wishlistedProductIds.has(quickViewProduct.id) : false}
         onToggleWishlist={handleToggleWishlist}
       />
     </div>

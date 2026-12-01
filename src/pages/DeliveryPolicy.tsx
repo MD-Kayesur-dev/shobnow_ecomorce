@@ -2,7 +2,6 @@ import React from "react";
 import { Link } from "react-router-dom";
 import {
   Truck,
-  Clock,
   Package,
   Sparkles,
   ArrowRight,
@@ -11,11 +10,18 @@ import {
 
 import {
   POLICY_PAGE_TABS,
-  SHIPPING_ZONES,
   COURIER_PARTNERS,
 } from "@/data/shopData";
+import { useGetDeliveryConfigQuery } from "@/redux/features/storefront/storefrontApi";
 
 const DeliveryPolicy: React.FC = () => {
+  const {
+    data: deliveryResponse,
+    isLoading: deliveryLoading,
+    isError: deliveryError,
+  } = useGetDeliveryConfigQuery();
+  const deliveryConfig = deliveryResponse?.data;
+
   return (
     <div className="bg-[#fdfbf9] dark:bg-[#090D14] min-h-screen py-8 sm:py-12 transition-colors duration-300">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -70,42 +76,58 @@ const DeliveryPolicy: React.FC = () => {
           <div className="bg-pink-50/60 dark:bg-pink-950/30 border border-pink-200/80 dark:border-pink-900/40 rounded-2xl p-4 sm:p-5 mb-8 flex items-start gap-3.5">
             <Sparkles size={22} className="text-pink-800 dark:text-[#FF4D82] shrink-0 mt-0.5" />
             <div>
-              <h3 className="text-sm font-bold font-['Faustina'] text-gray-900 dark:text-white mb-0.5">
-                Free Delivery Promotion on Orders Over ৳2,000!
-              </h3>
-              <p className="text-xs text-gray-700 dark:text-gray-200 leading-relaxed">
-                Enjoy 100% free delivery nationwide anywhere in Bangladesh when your subtotal reaches <strong>৳2,000 or more</strong>. The discount is automatically applied during checkout.
-              </p>
+              {deliveryLoading && <p className="text-sm text-gray-700 dark:text-gray-200">Loading free-delivery threshold...</p>}
+              {deliveryError && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">Could not load the current free-delivery threshold.</p>}
+              {!deliveryLoading && !deliveryError && deliveryConfig && (
+                <>
+                  <h3 className="mb-0.5 text-sm font-bold font-['Faustina'] text-gray-900 dark:text-white">
+                    Free delivery on orders over ৳{deliveryConfig.freeDeliveryThreshold.toLocaleString()}
+                  </h3>
+                  <p className="text-xs leading-relaxed text-gray-700 dark:text-gray-200">
+                    Qualifying orders receive free delivery when the subtotal reaches this threshold.
+                  </p>
+                </>
+              )}
+              {!deliveryLoading && !deliveryError && !deliveryConfig && (
+                <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">Free-delivery information is unavailable.</p>
+              )}
             </div>
           </div>
 
-          {/* Shipping Rates Table / Cards */}
+          {/* Rates and threshold are read from the same API used by checkout. */}
           <div className="mb-12">
             <h2 className="text-lg font-bold font-['Faustina'] text-gray-900 dark:text-white mb-4">
-              Standard Shipping Rates & Delivery Timelines
+              Current Standard Shipping Rates
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-              {SHIPPING_ZONES.map((zone) => (
-                <div
-                  key={zone.zone}
-                  className="bg-gray-50/70 dark:bg-gray-900/40 rounded-2xl p-5 border border-gray-100 dark:border-gray-800 flex flex-col justify-between hover:border-pink-300 dark:hover:border-pink-900/60 transition-all"
-                >
-                  <div>
-                    <span className="text-[10px] font-bold text-pink-800 dark:text-[#FF4D82] bg-pink-50 dark:bg-pink-950/40 px-2.5 py-0.5 rounded-full">
-                      {zone.badge}
-                    </span>
-                    <h3 className="text-sm font-bold font-['Faustina'] text-gray-900 dark:text-white mt-2.5 mb-1">{zone.zone}</h3>
-                    <div className="text-2xl font-black text-gray-900 dark:text-white my-2">{zone.cost}</div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1 mb-2">
-                      <Clock size={12} className="text-pink-800 dark:text-[#FF4D82]" /> {zone.time}
+            {deliveryLoading && <p className="py-6 text-sm text-gray-500">Loading shipping rates...</p>}
+            {deliveryError && <p role="alert" className="py-6 text-sm text-rose-600">Could not load current shipping rates.</p>}
+            {!deliveryLoading && !deliveryError && deliveryConfig && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
+                {[
+                  { zone: "Inside Dhaka", fee: deliveryConfig.deliveryFees.inside },
+                  { zone: "Outside Dhaka", fee: deliveryConfig.deliveryFees.outside },
+                ].map((zone) => (
+                  <div
+                    key={zone.zone}
+                    className="flex flex-col justify-between rounded-2xl border border-gray-100 bg-gray-50/70 p-5 transition-all hover:border-pink-300 dark:border-gray-800 dark:bg-gray-900/40 dark:hover:border-pink-900/60"
+                  >
+                    <div>
+                      <span className="rounded-full bg-pink-50 px-2.5 py-0.5 text-[10px] font-bold text-pink-800 dark:bg-pink-950/40 dark:text-[#FF4D82]">
+                        STANDARD RATE
+                      </span>
+                      <h3 className="mb-1 mt-2.5 text-sm font-bold font-['Faustina'] text-gray-900 dark:text-white">{zone.zone}</h3>
+                      <div className="my-2 text-2xl font-black text-gray-900 dark:text-white">৳{zone.fee.toLocaleString()}</div>
+                    </div>
+                    <div className="border-t border-gray-200/60 pt-3 text-[11px] font-semibold text-emerald-600 dark:border-gray-800 dark:text-emerald-400">
+                      Free delivery above ৳{deliveryConfig.freeDeliveryThreshold.toLocaleString()}
                     </div>
                   </div>
-                  <div className="pt-3 border-t border-gray-200/60 dark:border-gray-800 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                    {zone.freeThreshold}
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
+            {!deliveryLoading && !deliveryError && !deliveryConfig && (
+              <p role="alert" className="py-6 text-sm text-rose-600">Shipping rates are unavailable.</p>
+            )}
           </div>
 
           {/* Secure Packaging & Handling */}

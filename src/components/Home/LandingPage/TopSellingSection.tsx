@@ -21,7 +21,7 @@ export const TopSellingSection: React.FC<TopSellingSectionProps> = ({
   const { data, isLoading } = useGetStoreProductsQuery({
     page: 1,
     limit: 10,
-    sort: "popular",
+    sort: "bestselling",
   });
 
   const liveProducts = data?.data?.map(mapStoreProductToUi) || [];
@@ -72,7 +72,7 @@ export const TopSellingSection: React.FC<TopSellingSectionProps> = ({
         {/* See all Button */}
         <div className="text-center">
           <Link
-            to="/shop?sort=popular"
+            to="/shop?sort=popularity"
             className="inline-flex items-center justify-center h-10 px-6 sm:px-8 rounded-[8px] bg-[#FFE2FF] hover:bg-[#ffd1ff] text-[#500624] font-inter font-bold text-sm sm:text-base transition-all duration-200 cursor-pointer shadow-2xs"
           >
             See all

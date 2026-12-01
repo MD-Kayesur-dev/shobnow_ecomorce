@@ -1,8 +1,6 @@
-// src/pages/Admin/SettingsPage.tsx
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import {
   Settings,
-  Save,
   Truck,
   CreditCard,
   Store,
@@ -15,31 +13,40 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useChangePasswordMutation } from "@/redux/features/auth/authApi";
+import {
+  useGetDeliveryConfigQuery,
+  useGetPaymentMethodsQuery,
+} from "@/redux/features/storefront/storefrontApi";
+
+const formatCurrency = (amount: number) => `৳${amount.toLocaleString()}`;
 
 const SettingsPage = () => {
-  const [storeName, setStoreName] = useState("ShopNow (ShobNow)");
-  const [supportEmail, setSupportEmail] = useState("support@shopnow.com.bd");
-  const [supportPhone, setSupportPhone] = useState("+880 1700-000000");
-  const [insideDhakaFee, setInsideDhakaFee] = useState(60);
-  const [outsideDhakaFee, setOutsideDhakaFee] = useState(120);
-  const [freeShippingThreshold, setFreeShippingThreshold] = useState(2500);
-  const [sslCommerzEnabled, setSslCommerzEnabled] = useState(true);
-  const [codEnabled, setCodEnabled] = useState(true);
-  const [saved, setSaved] = useState(false);
+  const {
+    data: deliveryResponse,
+    isLoading: deliveryLoading,
+    isError: deliveryError,
+  } = useGetDeliveryConfigQuery();
+  const {
+    data: paymentResponse,
+    isLoading: paymentsLoading,
+    isError: paymentsError,
+  } = useGetPaymentMethodsQuery();
+  const [changePassword, { isLoading: isChangingPassword }] = useChangePasswordMutation();
 
-  // Admin Change Password state
+  const deliveryConfig = deliveryResponse?.data;
+  const paymentMethods = paymentResponse?.data || [];
   const [adminCurrentPassword, setAdminCurrentPassword] = useState("");
   const [adminNewPassword, setAdminNewPassword] = useState("");
   const [adminConfirmPassword, setAdminConfirmPassword] = useState("");
   const [showAdminCurrentPassword, setShowAdminCurrentPassword] = useState(false);
   const [showAdminNewPassword, setShowAdminNewPassword] = useState(false);
   const [showAdminConfirmPassword, setShowAdminConfirmPassword] = useState(false);
-  const [isAdminChangingPassword, setIsAdminChangingPassword] = useState(false);
   const [adminPasswordSuccess, setAdminPasswordSuccess] = useState(false);
   const [adminPasswordError, setAdminPasswordError] = useState("");
 
-  const handleAdminPasswordChange = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAdminPasswordChange = async (event: FormEvent) => {
+    event.preventDefault();
     setAdminPasswordError("");
     setAdminPasswordSuccess(false);
 
@@ -47,12 +54,12 @@ const SettingsPage = () => {
       setAdminPasswordError("Please enter your current admin password.");
       return;
     }
-    if (adminNewPassword.length < 6) {
-      setAdminPasswordError("New admin password must be at least 6 characters.");
+    if (adminNewPassword.length < 8) {
+      setAdminPasswordError("New password must be at least 8 characters.");
       return;
     }
     if (adminNewPassword !== adminConfirmPassword) {
-      setAdminPasswordError("New password and confirm password do not match.");
+      setAdminPasswordError("New password and confirmation do not match.");
       return;
     }
     if (adminNewPassword === adminCurrentPassword) {
@@ -60,263 +67,153 @@ const SettingsPage = () => {
       return;
     }
 
-    setIsAdminChangingPassword(true);
-    setTimeout(() => {
-      setIsAdminChangingPassword(false);
+    try {
+      const response = await changePassword({
+        oldPassword: adminCurrentPassword,
+        newPassword: adminNewPassword,
+      }).unwrap();
       setAdminPasswordSuccess(true);
       setAdminCurrentPassword("");
       setAdminNewPassword("");
       setAdminConfirmPassword("");
-      toast.success("Admin Password Updated Successfully!", {
-        description: "Your administrator security credentials have been updated securely.",
-      });
-      setTimeout(() => setAdminPasswordSuccess(false), 4000);
-    }, 500);
-  };
-
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+      toast.success(response.message || "Admin password updated successfully.");
+    } catch (error) {
+      const message = (error as { data?: { message?: string | string[] } })?.data?.message;
+      const errorText = Array.isArray(message)
+        ? message.join(" ")
+        : message || "Could not update the password. Please try again.";
+      setAdminPasswordError(errorText);
+      toast.error(errorText);
+    }
   };
 
   return (
-    <div className="space-y-6 max-w-5xl">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight flex items-center gap-2.5">
-            <Settings className="w-7 h-7 text-primary" />
-            Store Settings & Configuration
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Configure store defaults, shipping rates, payment gateways, and theme branding.
-          </p>
-        </div>
+    <div className="max-w-5xl space-y-6">
+      <header className="flex flex-col gap-2">
+        <h1 className="flex items-center gap-2.5 text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
+          <Settings className="h-7 w-7 text-primary" />
+          Store Settings & Configuration
+        </h1>
+        <p className="text-sm text-gray-500">
+          Live delivery and payment configuration, plus administrator password security.
+        </p>
+      </header>
 
-        {saved && (
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-600 text-xs font-bold border border-emerald-200">
-            <Check className="w-4 h-4" />
-            <span>Settings Saved Successfully!</span>
+      <section className="space-y-4 rounded-2xl border border-gray-200/80 bg-white p-6 shadow-xs">
+        <h2 className="flex items-center gap-2 border-b border-gray-100 pb-3 text-base font-bold text-gray-900">
+          <Store className="h-5 w-5 text-primary" />
+          Store Details
+        </h2>
+        <p className="text-sm text-gray-600">
+          Store identity and support contact settings are not provided by the current backend API, so this page does not display placeholder values or report unsaved changes as saved.
+        </p>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-gray-200/80 bg-white p-6 shadow-xs">
+        <h2 className="flex items-center gap-2 border-b border-gray-100 pb-3 text-base font-bold text-gray-900">
+          <Truck className="h-5 w-5 text-primary" />
+          Current Delivery Configuration
+        </h2>
+        {deliveryLoading && <p className="text-sm text-gray-500">Loading delivery configuration...</p>}
+        {deliveryError && <p role="alert" className="text-sm text-rose-600">Could not load delivery configuration.</p>}
+        {!deliveryLoading && !deliveryError && deliveryConfig && (
+          <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
+            <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+              <p className="text-xs font-semibold text-gray-500">Inside Dhaka fee</p>
+              <p className="mt-1 text-xl font-bold text-gray-900">{formatCurrency(deliveryConfig.deliveryFees.inside)}</p>
+            </div>
+            <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+              <p className="text-xs font-semibold text-gray-500">Outside Dhaka fee</p>
+              <p className="mt-1 text-xl font-bold text-gray-900">{formatCurrency(deliveryConfig.deliveryFees.outside)}</p>
+            </div>
+            <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+              <p className="text-xs font-semibold text-gray-500">Free delivery threshold</p>
+              <p className="mt-1 text-xl font-bold text-gray-900">{formatCurrency(deliveryConfig.freeDeliveryThreshold)}</p>
+            </div>
           </div>
         )}
-      </div>
+        {!deliveryLoading && !deliveryError && !deliveryConfig && (
+          <p role="alert" className="text-sm text-rose-600">Delivery configuration is unavailable.</p>
+        )}
+        <p className="text-xs text-gray-500">These values are read from the backend. The current API does not provide an admin update operation.</p>
+      </section>
 
-      <form onSubmit={handleSave} className="space-y-6">
-        {/* Section 1: Store Information */}
-        <div className="p-6 bg-white rounded-2xl border border-gray-200/80 shadow-xs space-y-4">
-          <h2 className="text-base font-bold text-gray-900 flex items-center gap-2 border-b border-gray-100 pb-3">
-            <Store className="w-5 h-5 text-primary" />
-            General Store Details
-          </h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
-                Store Name
-              </label>
-              <input
-                type="text"
-                value={storeName}
-                onChange={(e) => setStoreName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-gray-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
-                Support Email
-              </label>
-              <input
-                type="email"
-                value={supportEmail}
-                onChange={(e) => setSupportEmail(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-gray-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
-                Customer Support Hotline
-              </label>
-              <input
-                type="text"
-                value={supportPhone}
-                onChange={(e) => setSupportPhone(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-gray-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
-                Default Currency
-              </label>
-              <input
-                type="text"
-                disabled
-                value="BDT (৳) - Bangladeshi Taka"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-200 text-gray-500 cursor-not-allowed"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Section 2: Delivery & Shipping Rates */}
-        <div className="p-6 bg-white rounded-2xl border border-gray-200/80 shadow-xs space-y-4">
-          <h2 className="text-base font-bold text-gray-900 flex items-center gap-2 border-b border-gray-100 pb-3">
-            <Truck className="w-5 h-5 text-primary" />
-            Shipping & Courier Rates (Bangladesh)
-          </h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
-                Inside Dhaka City (৳)
-              </label>
-              <input
-                type="number"
-                value={insideDhakaFee}
-                onChange={(e) => setInsideDhakaFee(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-gray-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
-                Outside Dhaka / All Bangladesh (৳)
-              </label>
-              <input
-                type="number"
-                value={outsideDhakaFee}
-                onChange={(e) => setOutsideDhakaFee(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-gray-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
-                Free Delivery Above (৳)
-              </label>
-              <input
-                type="number"
-                value={freeShippingThreshold}
-                onChange={(e) => setFreeShippingThreshold(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-gray-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Section 3: Payment Gateways */}
-        <div className="p-6 bg-white rounded-2xl border border-gray-200/80 shadow-xs space-y-4">
-          <h2 className="text-base font-bold text-gray-900 flex items-center gap-2 border-b border-gray-100 pb-3">
-            <CreditCard className="w-5 h-5 text-primary" />
-            Payment Gateway Integrations
-          </h2>
-
-          <div className="space-y-3">
-            <label className="flex items-center justify-between p-3.5 rounded-xl border border-gray-200 bg-gray-50/50 cursor-pointer">
-              <div>
-                <p className="text-sm font-bold text-gray-900 ">
-                  SSLCommerz Payment Gateway
-                </p>
-                <p className="text-xs text-gray-500">
-                  Accept Visa, Mastercard, bKash, Nagad, Rocket, and Internet Banking.
-                </p>
+      <section className="space-y-4 rounded-2xl border border-gray-200/80 bg-white p-6 shadow-xs">
+        <h2 className="flex items-center gap-2 border-b border-gray-100 pb-3 text-base font-bold text-gray-900">
+          <CreditCard className="h-5 w-5 text-primary" />
+          Configured Payment Methods
+        </h2>
+        {paymentsLoading && <p className="text-sm text-gray-500">Loading payment methods...</p>}
+        {paymentsError && <p role="alert" className="text-sm text-rose-600">Could not load configured payment methods.</p>}
+        {!paymentsLoading && !paymentsError && paymentMethods.length === 0 && (
+          <p className="text-sm text-gray-500">No payment methods are currently configured.</p>
+        )}
+        {!paymentsError && paymentMethods.length > 0 && (
+          <div className="divide-y divide-gray-100">
+            {paymentMethods.map((method) => (
+              <div key={method.method} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <span className="text-sm font-semibold text-gray-900">{method.methodName}</span>
+                <span className="break-all text-xs text-gray-500">
+                  {method.destination || "No payment destination required"}
+                </span>
               </div>
-              <input
-                type="checkbox"
-                checked={sslCommerzEnabled}
-                onChange={(e) => setSslCommerzEnabled(e.target.checked)}
-                className="w-5 h-5 accent-primary cursor-pointer"
-              />
-            </label>
-
-            <label className="flex items-center justify-between p-3.5 rounded-xl border border-gray-200 bg-gray-50/50 cursor-pointer">
-              <div>
-                <p className="text-sm font-bold text-gray-900 ">
-                  Cash on Delivery (COD)
-                </p>
-                <p className="text-xs text-gray-500">
-                  Allow customers to pay cash when product arrives at their doorstep.
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                checked={codEnabled}
-                onChange={(e) => setCodEnabled(e.target.checked)}
-                className="w-5 h-5 accent-primary cursor-pointer"
-              />
-            </label>
+            ))}
           </div>
-        </div>
+        )}
+        <p className="text-xs text-gray-500">Availability and destinations come from the backend checkout configuration; they cannot be changed through the current admin API.</p>
+      </section>
 
-        {/* Save Button */}
-        <div className="flex justify-end pt-2">
-          <button
-            type="submit"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-white hover:bg-primary-hover font-bold text-sm shadow-md transition-all cursor-pointer"
-          >
-            <Save className="w-4 h-4" />
-            <span>Save All Configuration</span>
-          </button>
-        </div>
-      </form>
-
-      {/* Administrator Security & Change Password Section */}
       <form
         id="security-password-section"
         onSubmit={handleAdminPasswordChange}
-        className="p-6 bg-white rounded-2xl border border-gray-200/80 shadow-xs space-y-5 transition-colors"
+        className="space-y-5 rounded-2xl border border-gray-200/80 bg-white p-6 shadow-xs"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
-          <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
-            <KeyRound className="w-5 h-5 text-primary" />
+        <div className="flex flex-col justify-between gap-2 border-b border-gray-100 pb-3 sm:flex-row sm:items-center">
+          <h2 className="flex items-center gap-2 text-base font-bold text-gray-900">
+            <KeyRound className="h-5 w-5 text-primary" />
             Admin Security & Change Password
           </h2>
-          <span className="text-[11px] font-semibold text-gray-500 flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 inline" /> Super Admin Access Protection
+          <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-500">
+            <ShieldCheck className="inline h-3.5 w-3.5 text-emerald-500" />
+            Super Admin Access Protection
           </span>
         </div>
 
-        {/* Inline Alerts */}
         {adminPasswordError && (
-          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 " />
+          <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-semibold text-rose-700">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
             <span>{adminPasswordError}</span>
           </div>
         )}
 
         {adminPasswordSuccess && (
-          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center gap-2">
-            <Check className="w-4 h-4 shrink-0 text-emerald-600 " />
-            <span>Admin password updated successfully! Please keep your administrator credentials secure.</span>
+          <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-700">
+            <Check className="h-4 w-4 shrink-0 text-emerald-600" />
+            <span>Admin password updated successfully.</span>
           </div>
         )}
 
-        {/* 3 Password Fields Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-          {/* Current Admin Password */}
+        <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
-              Current Admin Password
-            </label>
+            <label className="mb-1 block text-xs font-semibold text-gray-700">Current Admin Password</label>
             <div className="relative">
               <input
                 type={showAdminCurrentPassword ? "text" : "password"}
                 value={adminCurrentPassword}
-                onChange={(e) => {
-                  setAdminCurrentPassword(e.target.value);
-                  if (adminPasswordError) setAdminPasswordError("");
+                onChange={(event) => {
+                  setAdminCurrentPassword(event.target.value);
+                  setAdminPasswordError("");
+                  setAdminPasswordSuccess(false);
                 }}
-                placeholder="••••••••"
-                className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-gray-200 bg-gray-50/50 text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-primary/20 text-xs"
+                autoComplete="current-password"
+                placeholder="Current password"
+                className="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-3.5 py-2.5 pr-10 text-xs text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-primary/20"
                 required
               />
               <button
                 type="button"
                 onClick={() => setShowAdminCurrentPassword(!showAdminCurrentPassword)}
-                className="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-primary transition-colors cursor-pointer"
+                className="absolute inset-y-0 right-3 flex items-center text-gray-400 transition-colors hover:text-primary"
                 aria-label={showAdminCurrentPassword ? "Hide password" : "Show password"}
               >
                 {showAdminCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -324,27 +221,26 @@ const SettingsPage = () => {
             </div>
           </div>
 
-          {/* New Admin Password */}
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
-              New Admin Password
-            </label>
+            <label className="mb-1 block text-xs font-semibold text-gray-700">New Admin Password</label>
             <div className="relative">
               <input
                 type={showAdminNewPassword ? "text" : "password"}
                 value={adminNewPassword}
-                onChange={(e) => {
-                  setAdminNewPassword(e.target.value);
-                  if (adminPasswordError) setAdminPasswordError("");
+                onChange={(event) => {
+                  setAdminNewPassword(event.target.value);
+                  setAdminPasswordError("");
+                  setAdminPasswordSuccess(false);
                 }}
-                placeholder="At least 6 characters"
-                className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-gray-200 bg-gray-50/50 text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-primary/20 text-xs"
+                autoComplete="new-password"
+                placeholder="At least 8 characters"
+                className="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-3.5 py-2.5 pr-10 text-xs text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-primary/20"
                 required
               />
               <button
                 type="button"
                 onClick={() => setShowAdminNewPassword(!showAdminNewPassword)}
-                className="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-primary transition-colors cursor-pointer"
+                className="absolute inset-y-0 right-3 flex items-center text-gray-400 transition-colors hover:text-primary"
                 aria-label={showAdminNewPassword ? "Hide password" : "Show password"}
               >
                 {showAdminNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -352,27 +248,26 @@ const SettingsPage = () => {
             </div>
           </div>
 
-          {/* Confirm New Admin Password */}
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
-              Confirm New Admin Password
-            </label>
+            <label className="mb-1 block text-xs font-semibold text-gray-700">Confirm New Password</label>
             <div className="relative">
               <input
                 type={showAdminConfirmPassword ? "text" : "password"}
                 value={adminConfirmPassword}
-                onChange={(e) => {
-                  setAdminConfirmPassword(e.target.value);
-                  if (adminPasswordError) setAdminPasswordError("");
+                onChange={(event) => {
+                  setAdminConfirmPassword(event.target.value);
+                  setAdminPasswordError("");
+                  setAdminPasswordSuccess(false);
                 }}
+                autoComplete="new-password"
                 placeholder="Re-type new password"
-                className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-gray-200 bg-gray-50/50 text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-primary/20 text-xs"
+                className="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-3.5 py-2.5 pr-10 text-xs text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-primary/20"
                 required
               />
               <button
                 type="button"
                 onClick={() => setShowAdminConfirmPassword(!showAdminConfirmPassword)}
-                className="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-primary transition-colors cursor-pointer"
+                className="absolute inset-y-0 right-3 flex items-center text-gray-400 transition-colors hover:text-primary"
                 aria-label={showAdminConfirmPassword ? "Hide password" : "Show password"}
               >
                 {showAdminConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -381,19 +276,17 @@ const SettingsPage = () => {
           </div>
         </div>
 
-        {/* Guideline Footnote & Action Button */}
-        <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div className="flex flex-col gap-3 pt-2 text-xs sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[11px] text-gray-400">
-            Security: Administrative passwords must be strong and distinct. All administrative sessions are logged for audit compliance.
+            Your current password is verified by the backend before the update is accepted.
           </p>
-
           <button
             type="submit"
-            disabled={isAdminChangingPassword}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-300 text-xs font-bold shadow-xs hover:bg-amber-600 hover:text-white transition-all cursor-pointer disabled:opacity-60"
+            disabled={isChangingPassword}
+            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-5 py-2.5 text-xs font-bold text-amber-800 shadow-xs transition-all hover:bg-amber-600 hover:text-white disabled:cursor-wait disabled:opacity-60"
           >
-            <Lock className="w-3.5 h-3.5" />
-            <span>{isAdminChangingPassword ? "Updating..." : "Update Admin Password"}</span>
+            <Lock className="h-3.5 w-3.5" />
+            <span>{isChangingPassword ? "Updating..." : "Update Admin Password"}</span>
           </button>
         </div>
       </form>
