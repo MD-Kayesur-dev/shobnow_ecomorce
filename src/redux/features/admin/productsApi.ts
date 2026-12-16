@@ -104,11 +104,11 @@ export const adminProductsApi = baseApi.injectEndpoints({
     }),
     createAdminProduct: build.mutation<Envelope<AdminProduct>, CreateAdminProduct>({
       query: (body) => ({ url: "/admin/products", method: "POST", body }),
-      invalidatesTags: [{ type: "Products", id: "LIST" }, { type: "Products", id: "SUMMARY" }],
+      invalidatesTags: ["Products", { type: "Products", id: "LIST" }, { type: "Products", id: "SUMMARY" }],
     }),
     updateAdminProduct: build.mutation<Envelope<AdminProduct>, { id: string; body: Partial<CreateAdminProduct> }>({
       query: ({ id, body }) => ({ url: `/admin/products/${id}`, method: "PATCH", body }),
-      invalidatesTags: (_result, _error, { id }) => [{ type: "Products", id }, { type: "Products", id: "LIST" }],
+      invalidatesTags: (_result, _error, { id }) => ["Products", { type: "Products", id }, { type: "Products", id: "LIST" }, { type: "Products", id: "SUMMARY" }],
     }),
     uploadAdminProductMedia: build.mutation<unknown, { id: string; body: FormData }>({
       query: ({ id, body }) => ({ url: `/admin/products/${id}/media`, method: "POST", body }),
@@ -124,15 +124,15 @@ export const adminProductsApi = baseApi.injectEndpoints({
     }),
     createAdminProductVariant: build.mutation<unknown, { productId: string; body: Record<string, unknown> }>({
       query: ({ productId, body }) => ({ url: `/admin/products/${productId}/variants`, method: "POST", body }),
-      invalidatesTags: (_result, _error, { productId }) => [{ type: "Products", id: productId }, { type: "Products", id: "LIST" }],
+      invalidatesTags: (_result, _error, { productId }) => ["Products", { type: "Products", id: productId }, { type: "Products", id: "LIST" }, { type: "Products", id: "SUMMARY" }],
     }),
     updateAdminProductVariant: build.mutation<unknown, { id: string; productId: string; body: Record<string, unknown> }>({
       query: ({ id, body }) => ({ url: `/admin/product-variants/${id}`, method: "PATCH", body }),
-      invalidatesTags: (_result, _error, { productId }) => [{ type: "Products", id: productId }, { type: "Products", id: "LIST" }],
+      invalidatesTags: (_result, _error, { productId }) => ["Products", { type: "Products", id: productId }, { type: "Products", id: "LIST" }, { type: "Products", id: "SUMMARY" }],
     }),
     deleteAdminProductVariant: build.mutation<unknown, { id: string; productId: string }>({
       query: ({ id }) => ({ url: `/admin/product-variants/${id}`, method: "DELETE" }),
-      invalidatesTags: (_result, _error, { productId }) => [{ type: "Products", id: productId }, { type: "Products", id: "LIST" }],
+      invalidatesTags: (_result, _error, { productId }) => ["Products", { type: "Products", id: productId }, { type: "Products", id: "LIST" }, { type: "Products", id: "SUMMARY" }],
     }),
     createAdminProductAttribute: build.mutation<unknown, { productId: string; body: Record<string, unknown> }>({
       query: ({ productId, body }) => ({ url: `/admin/products/${productId}/attributes`, method: "POST", body }),
@@ -170,7 +170,7 @@ export const adminProductsApi = baseApi.injectEndpoints({
     }),
     deleteAdminProduct: build.mutation<unknown, string>({
       query: (id) => ({ url: `/admin/products/${id}`, method: "DELETE" }),
-      invalidatesTags: [{ type: "Products", id: "LIST" }, { type: "Products", id: "SUMMARY" }],
+      invalidatesTags: ["Products", { type: "Products", id: "LIST" }, { type: "Products", id: "SUMMARY" }],
     }),
   }),
 });

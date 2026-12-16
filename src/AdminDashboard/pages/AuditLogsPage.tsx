@@ -118,7 +118,7 @@ function AuditLogsPage({ kind }: { kind: LogKind }) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between rounded-2xl border border-pink-100 bg-white px-4 py-3 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-pink-100 bg-white px-4 py-3 shadow-sm">
         <p className="text-sm text-gray-500">Newest records first · filters are applied on the server</p>
         <div className="flex rounded-lg border border-gray-200 p-1">
           <button onClick={() => setView("table")} aria-label="Table view" className={`rounded-md p-2 ${view === "table" ? "bg-primary text-white" : "text-gray-500"}`}><List size={16} /></button>
@@ -164,7 +164,7 @@ function AuditLogsPage({ kind }: { kind: LogKind }) {
         })}</div>
       )}
 
-      {meta && meta.totalPages > 1 && <footer className="flex items-center justify-between rounded-2xl border border-pink-100 bg-white px-4 py-3 text-sm shadow-sm"><span className="text-gray-500">Page {meta.page} of {meta.totalPages} · {meta.total} records</span><div className="flex gap-2"><button disabled={!meta.hasPreviousPage} onClick={() => setPage((current) => Math.max(1, current - 1))} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 disabled:opacity-40"><ChevronLeft size={16} />Previous</button><button disabled={!meta.hasNextPage} onClick={() => setPage((current) => current + 1)} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 disabled:opacity-40">Next<ChevronRight size={16} /></button></div></footer>}
+      {meta && meta.totalPages > 1 && <footer className="flex flex-col gap-3 rounded-2xl border border-pink-100 bg-white px-4 py-3 text-sm shadow-sm sm:flex-row sm:items-center sm:justify-between"><span className="text-gray-500">Page {meta.page} of {meta.totalPages} · {meta.total} records</span><div className="flex gap-2"><button disabled={!meta.hasPreviousPage} onClick={() => setPage((current) => Math.max(1, current - 1))} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 disabled:opacity-40"><ChevronLeft size={16} />Previous</button><button disabled={!meta.hasNextPage} onClick={() => setPage((current) => current + 1)} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 disabled:opacity-40">Next<ChevronRight size={16} /></button></div></footer>}
 
       <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
         <DialogContent className="max-h-[85vh] overflow-y-auto rounded-2xl border-pink-100 bg-white sm:max-w-2xl">

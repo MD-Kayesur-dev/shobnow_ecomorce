@@ -98,8 +98,8 @@ const ResetPassword = () => {
       <section className="reset-card" aria-labelledby="reset-title">
         {isSuccess ? (
           <div className="reset-success" role="status">
-            <Link to="/" className="reset-brand" aria-label="Shop Now home">
-              <img src="/Glossy%20Pink%20Shopping%20Arrow%20Logo.png" alt="Shop Now" />
+            <Link to="/" className="reset-brand" aria-label="ShobNow home">
+              <img src="/Glossy%20Pink%20Shopping%20Arrow%20Logo.png" alt="ShobNow" />
             </Link>
             <div className="reset-success-icon"><CheckCircle2 aria-hidden="true" /></div>
             <span className="reset-eyebrow">PASSWORD UPDATED</span>
@@ -112,8 +112,8 @@ const ResetPassword = () => {
         ) : (
           <>
             <Link to="/login" className="reset-back-link"><ArrowLeft aria-hidden="true" /> Back to sign in</Link>
-            <Link to="/" className="reset-brand" aria-label="Shop Now home">
-              <img src="/Glossy%20Pink%20Shopping%20Arrow%20Logo.png" alt="Shop Now" />
+            <Link to="/" className="reset-brand" aria-label="ShobNow home">
+              <img src="/Glossy%20Pink%20Shopping%20Arrow%20Logo.png" alt="ShobNow" />
             </Link>
 
             <header className="reset-heading">

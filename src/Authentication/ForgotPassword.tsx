@@ -50,8 +50,8 @@ const ForgotPassword = () => {
           Back to sign in
         </Link>
 
-        <Link to="/" className="forgot-brand" aria-label="Shop Now home">
-          <img src="/Glossy%20Pink%20Shopping%20Arrow%20Logo.png" alt="Shop Now" />
+        <Link to="/" className="forgot-brand" aria-label="ShobNow home">
+          <img src="/Glossy%20Pink%20Shopping%20Arrow%20Logo.png" alt="ShobNow" />
         </Link>
 
         <div className="forgot-heading">

@@ -57,6 +57,7 @@ import {
   UserPurchaseHistoryPage,
   UserAiLooksPage,
 } from "@/UserDashboard";
+import AdminRoute from "./AdminRoutes";
 
 const routes = createBrowserRouter([
   {
@@ -251,9 +252,9 @@ const routes = createBrowserRouter([
   {
     path: "/admin-dashboard",
     element: (
-      // <AdminRoute>
+      <AdminRoute>
       <AdminLayout />
-      // </AdminRoute>
+      </AdminRoute>
     ),
     children: [
       { index: true, element: <AdminDashboardPage /> },

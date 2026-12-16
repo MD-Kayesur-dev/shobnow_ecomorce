@@ -18,6 +18,7 @@ import {
   useValidateCouponMutation,
 } from "@/redux/features/storefront/storefrontApi";
 import { toShopCardProduct } from "@/components/Shop/shopProductCardMapper";
+import { toast } from "sonner";
 
 const money = (value: number) => `৳${value.toLocaleString("en-BD")}`;
 type DeliveryArea = "inside" | "outside";
@@ -40,7 +41,7 @@ export const Cart: React.FC = () => {
   const [couponError, setCouponError] = useState<string | null>(null);
   const [couponSuccess, setCouponSuccess] = useState<string | null>(null);
   const [shippingOption, setShippingOption] = useState<DeliveryArea>(() => {
-    const stored = typeof window !== "undefined" ? localStorage.getItem("shopnow_delivery_area") : null;
+    const stored = typeof window !== "undefined" ? localStorage.getItem("shobnow_delivery_area") : null;
     return stored === "outside" ? "outside" : "inside";
   });
 
@@ -52,6 +53,30 @@ export const Cart: React.FC = () => {
   const isFreeDelivery = subtotal >= freeDeliveryThreshold;
   const finalTotal = Math.max(0, cartTotal + (isFreeDelivery ? 0 : deliveryFee));
   const deliveryPercent = freeDeliveryThreshold ? Math.min(100, Math.round((subtotal / freeDeliveryThreshold) * 100)) : 100;
+  const cartProductUuids = useMemo(
+    () => [...new Set(items.map((item) => String(item.id)))].filter((id) => /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(id)),
+    [items],
+  );
+  const { data: cartCatalogResponse, isLoading: isCartCatalogLoading, isError: isCartCatalogError } = useGetStoreProductsQuery(
+    { page: 1, limit: 50, productIds: cartProductUuids.join(",") },
+    { skip: cartProductUuids.length === 0 },
+  );
+  const productsById = useMemo(
+    () => new Map((cartCatalogResponse?.data ?? []).map((product) => [String(product.id), product])),
+    [cartCatalogResponse],
+  );
+  const getItemStock = (item: (typeof items)[number]): number | undefined => {
+    const product = productsById.get(String(item.id));
+    if (!product) return item.maxStock;
+    const variant = product.variants.find((choice) => choice.id === item.variantId)
+      ?? product.variants.find((choice) => choice.variantName === item.selectedSize);
+    return variant ? Number(variant.stockQuantity) : Number(product.stock);
+  };
+  const hasInvalidStock = items.some((item) => {
+    const liveStock = getItemStock(item);
+    return (liveStock !== undefined && (liveStock <= 0 || item.quantity > liveStock))
+      || (cartProductUuids.includes(String(item.id)) && !productsById.has(String(item.id)) && !isCartCatalogLoading && !isCartCatalogError);
+  });
   const cartProductIds = new Set(items.map((item) => item.id));
   const recommendedProducts = useMemo(
     () => (productResponse?.data ?? []).map(toShopCardProduct).filter((product) => !cartProductIds.has(product.id)).slice(0, 4),
@@ -61,16 +86,22 @@ export const Cart: React.FC = () => {
   useEffect(() => {
     if (savedAddress?.deliveryArea === "inside" || savedAddress?.deliveryArea === "outside") {
       setShippingOption(savedAddress.deliveryArea);
-      localStorage.setItem("shopnow_delivery_area", savedAddress.deliveryArea);
+      localStorage.setItem("shobnow_delivery_area", savedAddress.deliveryArea);
     }
   }, [savedAddress?.id]);
 
   const selectDeliveryArea = (area: DeliveryArea) => {
     setShippingOption(area);
-    localStorage.setItem("shopnow_delivery_area", area);
+    localStorage.setItem("shobnow_delivery_area", area);
   };
 
-  const goToCheckout = () => navigate("/payment", { state: { deliveryArea: shippingOption } });
+  const goToCheckout = () => {
+    if (hasInvalidStock) {
+      toast.error("Please adjust or remove out-of-stock items before checkout.");
+      return;
+    }
+    navigate("/payment", { state: { deliveryArea: shippingOption } });
+  };
 
   const handleApplyCoupon = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -117,7 +148,8 @@ export const Cart: React.FC = () => {
           <h2 className="font-serif text-2xl font-medium text-[#172238] dark:text-white">Your shopping cart is empty</h2>
           <p className="mx-auto mt-2 max-w-sm text-sm text-[#68758a]">Find something special for your everyday routine.</p>
           <Link to="/shop" className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-[#f22d91] to-[#e60070] px-5 text-sm font-medium text-white shadow-[0_8px_18px_rgba(236,0,120,0.18)]"><ShoppingBag size={16}/>Explore products<ArrowRight size={15}/></Link>
-        </section> : <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px] xl:gap-8">
+        </section> : <>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px] xl:gap-8">
           <div className="min-w-0 space-y-4">
             <section aria-label="Delivery progress" className="rounded-[18px] border border-[#f1e8ec] bg-white px-4 py-4 shadow-[0_3px_12px_rgba(32,26,40,0.04)] dark:border-gray-800 dark:bg-[#111622] sm:px-5">
               <div className="mb-2 flex items-center justify-between gap-3 text-[13px]">
@@ -135,24 +167,39 @@ export const Cart: React.FC = () => {
                 <span>Product</span><span className="text-center">Price</span><span className="text-center">Quantity</span><span className="text-right">Total</span>
               </div>
               <div className="divide-y divide-[#f0ebef] dark:divide-gray-800">
-                {items.map((item) => <article key={`${item.id}-${item.variantId || item.selectedSize || "default"}`} className="grid grid-cols-1 items-center gap-3 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_90px_112px_100px] sm:gap-4 sm:px-5 sm:py-4 lg:px-6">
+                {items.map((item) => {
+                  const stock = getItemStock(item);
+                  const unavailable = stock !== undefined && stock <= 0;
+                  const overStock = stock !== undefined && item.quantity > stock;
+                  const atMax = stock !== undefined && item.quantity >= stock;
+                  return <article key={`${item.id}-${item.variantId || item.selectedSize || "default"}`} className="grid grid-cols-1 items-center gap-3 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_90px_112px_100px] sm:gap-4 sm:px-5 sm:py-4 lg:px-6">
                   <div className="flex min-w-0 items-center gap-3.5">
                     <Link to={`/product/${item.slug}`} aria-label={`View ${item.name}`} className="grid h-[76px] w-[76px] shrink-0 place-items-center overflow-hidden rounded-[15px] border border-[#f1e9ee] bg-[#fff8fb] p-1.5 sm:h-[82px] sm:w-[82px]"><img src={item.image || emptyCartImg} alt={item.name} className="h-full w-full object-contain" onError={(event) => { event.currentTarget.src = emptyCartImg; }}/></Link>
                     <div className="min-w-0">
                       {item.brand && <span className="mb-0.5 block truncate text-[9px] font-medium uppercase tracking-[0.08em] text-[#8791a3]">{item.brand}</span>}
                       <Link to={`/product/${item.slug}`} className="line-clamp-2 text-[13px] font-medium leading-snug text-[#172238] transition hover:text-[#c90061] dark:text-white">{item.name}</Link>
                       {item.selectedSize && <span className="mt-1 block text-[10px] text-[#748196]">Variant: {item.selectedSize}</span>}
+                      {stock !== undefined && <span className={`mt-1 inline-flex items-center gap-1 text-[10px] font-medium ${unavailable || overStock ? "text-[#c2414b]" : "text-[#078451]"}`}>
+                        {unavailable ? "Out of stock" : overStock ? `Only ${stock} left in stock` : `In stock · ${stock}`}
+                      </span>}
                       <button type="button" onClick={() => dispatch(removeFromCart({ id: item.id, selectedSize: item.selectedSize }))} className="mt-1.5 inline-flex items-center gap-1 text-[10px] text-[#8993a4] hover:text-[#d80068] sm:hidden"><Trash2 size={12}/>Remove</button>
                     </div>
                   </div>
                   <div className="flex items-center justify-between text-[12px] text-[#657187] sm:justify-center sm:text-[#172238] dark:sm:text-white"><span className="sm:hidden">Price</span>{money(item.price)}</div>
                   <div className="flex items-center justify-between sm:justify-center"><span className="text-[11px] text-[#657187] sm:hidden">Quantity</span><div className="inline-flex h-[34px] items-center overflow-hidden rounded-[11px] border border-[#e4e4eb] bg-white dark:border-gray-700 dark:bg-gray-900">
-                    <button type="button" onClick={() => dispatch(updateQuantity({ id: item.id, selectedSize: item.selectedSize, variantId: item.variantId, quantity: item.quantity - 1 }))} disabled={item.quantity <= 1} aria-label={`Decrease ${item.name} quantity`} className="grid h-full w-8 place-items-center text-[#7d8799] hover:bg-[#fff2f8] hover:text-[#ec0078] disabled:opacity-40"><Minus size={13}/></button>
+                    <button type="button" onClick={() => dispatch(updateQuantity({ id: item.id, selectedSize: item.selectedSize, variantId: item.variantId, quantity: item.quantity - 1, maxStock: stock }))} disabled={item.quantity <= 1} aria-label={`Decrease ${item.name} quantity`} className="grid h-full w-8 place-items-center text-[#7d8799] hover:bg-[#fff2f8] hover:text-[#ec0078] disabled:opacity-40"><Minus size={13}/></button>
                     <span className="min-w-8 text-center text-xs font-medium tabular-nums">{item.quantity}</span>
-                    <button type="button" onClick={() => dispatch(updateQuantity({ id: item.id, selectedSize: item.selectedSize, variantId: item.variantId, quantity: item.quantity + 1 }))} aria-label={`Increase ${item.name} quantity`} className="grid h-full w-8 place-items-center text-[#657187] hover:bg-[#fff2f8] hover:text-[#ec0078]"><Plus size={13}/></button>
+                    <button type="button" onClick={() => {
+                      if (stock !== undefined && item.quantity + 1 > stock) {
+                        toast.error(stock <= 0 ? `${item.name} is out of stock.` : `Only ${stock} left in stock.`);
+                        return;
+                      }
+                      dispatch(updateQuantity({ id: item.id, selectedSize: item.selectedSize, variantId: item.variantId, quantity: item.quantity + 1, maxStock: stock }));
+                    }} disabled={atMax || unavailable} aria-label={`Increase ${item.name} quantity`} className="grid h-full w-8 place-items-center text-[#657187] hover:bg-[#fff2f8] hover:text-[#ec0078] disabled:cursor-not-allowed disabled:opacity-40"><Plus size={13}/></button>
                   </div></div>
                   <div className="flex items-center justify-between text-[13px] font-medium tabular-nums text-[#172238] dark:text-white sm:justify-end sm:gap-2"><span className="sm:hidden text-[11px] font-normal text-[#657187]">Item total</span><span>{money(item.price * item.quantity)}</span><button type="button" onClick={() => dispatch(removeFromCart({ id: item.id, selectedSize: item.selectedSize }))} aria-label={`Remove ${item.name}`} className="hidden rounded-md p-1 text-[#a2aaba] transition hover:bg-[#fff1f6] hover:text-[#d80068] sm:inline-flex"><Trash2 size={15}/></button></div>
-                </article>)}
+                </article>;
+                })}
               </div>
               <div className="flex items-center justify-between border-t border-[#f0ebef] bg-[#fdfcfd] px-4 py-3 text-[11px] dark:border-gray-800 dark:bg-gray-800/30 sm:px-6">
                 <Link to="/shop" className="inline-flex items-center gap-1.5 text-[#c90061] hover:text-[#ec0078]"><ArrowLeft size={13}/>Continue shopping</Link><span className="text-[#8993a4]">{totalCount} item{totalCount === 1 ? "" : "s"} selected</span>
@@ -161,7 +208,7 @@ export const Cart: React.FC = () => {
 
           </div>
 
-          <aside className="space-y-4">
+          <aside className="space-y-4 lg:sticky lg:top-[112px] lg:max-h-[calc(100dvh-128px)] lg:self-start lg:overflow-y-auto scrollbar-none">
             <section className="rounded-[20px] border border-[#eee8ed] bg-white p-5 shadow-[0_5px_22px_rgba(32,26,40,0.055)] dark:border-gray-800 dark:bg-[#111622] sm:p-6">
               <h2 className="border-b border-[#eee9ed] pb-3 font-serif text-[19px] font-medium text-[#172238] dark:border-gray-800 dark:text-white">Order Summary</h2>
               <div className="space-y-4 pt-4">
@@ -202,7 +249,7 @@ export const Cart: React.FC = () => {
                   {couponError && <p role="alert" className="mt-2 text-[10px] text-[#c2414b]">{couponError}</p>}{couponSuccess && <p role="status" className="mt-2 text-[10px] text-[#008b63]">{couponSuccess}</p>}
                 </div>
 
-                <button type="button" onClick={goToCheckout} className="flex h-[48px] w-full items-center justify-center gap-2 rounded-[13px] bg-gradient-to-r from-[#f22d91] to-[#e60070] text-[13px] font-medium text-white shadow-[0_8px_18px_rgba(236,0,120,0.2)] transition hover:brightness-95"><CreditCard size={17}/>Proceed to Checkout<ArrowRight size={16}/></button>
+                <button type="button" onClick={goToCheckout} disabled={hasInvalidStock} className="flex h-[48px] w-full items-center justify-center gap-2 rounded-[13px] bg-gradient-to-r from-[#f22d91] to-[#e60070] text-[13px] font-medium text-white shadow-[0_8px_18px_rgba(236,0,120,0.2)] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-55"><CreditCard size={17}/>Proceed to Checkout<ArrowRight size={16}/></button>
 
                 <div className="space-y-2 border-t border-[#eee9ed] pt-3 text-[10px] text-[#647187] dark:border-gray-800">
                   <p className="flex items-center gap-2"><ShieldCheck size={14} className="shrink-0 text-[#00a878]"/>100% Authentic Korean Products Guarantee</p>
@@ -212,11 +259,12 @@ export const Cart: React.FC = () => {
               </div>
             </section>
           </aside>
-          <section className="border-t border-[#eee8ed] pt-5 lg:col-span-2">
+        </div>
+          <section className="mt-8 border-t border-[#eee8ed] pt-5 dark:border-gray-800">
             <div className="mb-4 flex items-end justify-between gap-3"><div><p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-[#e60070]">Curated for you</p><h2 className="mt-0.5 font-serif text-xl font-medium text-[#172238] dark:text-white">You May Also Like</h2></div><Link to="/shop" className="shrink-0 text-xs font-medium text-[#c90061] hover:text-[#ec0078]">View All Products <ArrowRight size={13} className="inline"/></Link></div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 md:grid-cols-4">{recommendedProducts.map((product) => <FigmaShopProductCard key={product.id} product={product}/>)}</div>
           </section>
-        </div>}
+        </>}
       </div>
     </main>
   );

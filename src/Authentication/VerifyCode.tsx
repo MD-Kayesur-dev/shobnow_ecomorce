@@ -220,8 +220,8 @@ const VerifyCode = () => {
         sessionStorage.removeItem("auth_otp_expires_at");
         sessionStorage.removeItem("auth_otp_resend_at");
         sessionStorage.removeItem("auth_otp_challenge_id");
-        toast.success("Your email is verified. Welcome to Shop Now!");
-        const authReturn = sessionStorage.getItem("shopnow_auth_return");
+        toast.success("Your email is verified. Welcome to ShobNow!");
+        const authReturn = sessionStorage.getItem("shobnow_auth_return");
         let destination = normalizedUser.role === "admin" ? "/admin-dashboard" : "/user-dashboard";
         let destinationState: unknown;
         let returnToCheckout = false;
@@ -235,7 +235,7 @@ const VerifyCode = () => {
             }
           } catch { /* Ignore invalid return state. */ }
         }
-        if (!returnToCheckout) sessionStorage.removeItem("shopnow_auth_return");
+        if (!returnToCheckout) sessionStorage.removeItem("shobnow_auth_return");
         navigate(destination, { state: destinationState, replace: true });
       }
     } catch (error: unknown) {
@@ -314,7 +314,7 @@ const VerifyCode = () => {
         {/* Right Side - Code Input Form */}
         <div className="verify-form-panel">
           <div className="verify-heading">
-            <img className="verify-logo" src="/Glossy%20Pink%20Shopping%20Arrow%20Logo.png" alt="Shop Now" />
+            <img className="verify-logo" src="/Glossy%20Pink%20Shopping%20Arrow%20Logo.png" alt="ShobNow" />
             <h1 id="verify-title">{isPasswordRecovery ? "Password Reset" : "OTP Verification"}</h1>
             <p>
               {isPasswordRecovery

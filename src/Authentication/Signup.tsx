@@ -115,12 +115,12 @@ const Signup: React.FC = () => {
   return (
     <main className="signup-page">
       <section className="signup-card" aria-labelledby="signup-title">
-        <Link to="/" className="signup-brand" aria-label="Shop Now home">
-          <img src="/Glossy%20Pink%20Shopping%20Arrow%20Logo.png" alt="Shop Now" />
+        <Link to="/" className="signup-brand" aria-label="ShobNow home">
+          <img src="/Glossy%20Pink%20Shopping%20Arrow%20Logo.png" alt="ShobNow" />
         </Link>
 
         <h1 id="signup-title">Create Account</h1>
-        <p className="signup-subtitle">Join Shop Now and discover something good.</p>
+        <p className="signup-subtitle">Join ShobNow and discover something good.</p>
 
         <form onSubmit={handleSubmit} className="signup-form" noValidate>
           <div className="signup-field-grid">

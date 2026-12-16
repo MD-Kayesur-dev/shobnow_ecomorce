@@ -2,8 +2,9 @@ import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Flame, Clock, ArrowRight, Zap, ShoppingCart, Star, Eye } from "lucide-react";
 import { MOCK_PRODUCTS, Product } from "@/data/shopData";
-import { useAppDispatch } from "@/redux/hooks/redux-hook";
-import { addToCart } from "@/redux/features/cart/cartSlice";
+import { useAppDispatch, useAppSelector } from "@/redux/hooks/redux-hook";
+import { addToCart, selectCartItems } from "@/redux/features/cart/cartSlice";
+import { findProductSourceElement, triggerCartBagAnimation } from "@/utils/cartBagAnimation";
 import { toast } from "sonner";
 
 interface FlashDealsProps {
@@ -12,6 +13,7 @@ interface FlashDealsProps {
 
 export const FlashDealsSection: React.FC<FlashDealsProps> = ({ onQuickView }) => {
   const dispatch = useAppDispatch();
+  const cartItems = useAppSelector(selectCartItems);
 
   // 12-hour live countdown timer
   const [timeLeft, setTimeLeft] = useState({
@@ -42,10 +44,25 @@ export const FlashDealsSection: React.FC<FlashDealsProps> = ({ onQuickView }) =>
     (p) => p.discountPercent && p.discountPercent >= 15
   ).slice(0, 4);
 
-  const handleAddToCart = (e: React.MouseEvent, product: Product) => {
+  const handleAddToCart = (e: React.MouseEvent<HTMLButtonElement>, product: Product) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!product.inStock) return;
+    if (!product.inStock || product.stockQuantity <= 0) return;
+    const selectedSize = product.volume || (product.sizes && product.sizes[0]);
+    const inCartQty = cartItems.find(
+      (item) => item.id === product.id && (item.selectedSize || "") === (selectedSize || ""),
+    )?.quantity ?? 0;
+    if (inCartQty >= product.stockQuantity) {
+      toast.error(`Only ${product.stockQuantity} left in stock for ${product.name}`);
+      return;
+    }
+
+    triggerCartBagAnimation({
+      image: product.image,
+      name: product.name,
+      sourceEl: findProductSourceElement(e.currentTarget),
+      openDrawer: true,
+    });
 
     dispatch(
       addToCart({
@@ -57,13 +74,12 @@ export const FlashDealsSection: React.FC<FlashDealsProps> = ({ onQuickView }) =>
         image: product.image,
         brand: product.brand,
         category: product.category,
-        selectedSize: product.volume || (product.sizes && product.sizes[0]),
+        selectedSize,
+        maxStock: product.stockQuantity,
         quantity: 1,
-        openDrawer: true,
+        openDrawer: false,
       })
     );
-
-    toast.success(`Added ${product.name} to cart!`);
   };
 
   return (

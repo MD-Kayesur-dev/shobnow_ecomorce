@@ -16,7 +16,7 @@ export const toShopCardProduct = (item: StoreProduct): Product => {
   const image = mediaUrl(mainMedia?.imageUrl);
   const stockQuantity = Math.max(item.stock || 0, ...item.variants.map((variant) => variant.stockQuantity || 0));
   return {
-    id: item.id, name: item.name, slug: item.slug, brand: item.brand?.name || "Shop Now",
+    id: item.id, name: item.name, slug: item.slug, brand: item.brand?.name || "ShobNow",
     category: item.category?.slug || "", subcategory: item.subCategory?.slug || "", price: effectivePrice,
     ...(effectivePrice < regular ? { originalPrice: regular, discountPercent: Math.round((1 - effectivePrice / regular) * 100) } : {}),
     rating: item.reviewSummary?.averageRating || 0, reviewsCount: item.reviewSummary?.reviewCount || 0,

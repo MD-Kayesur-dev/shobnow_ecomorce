@@ -149,27 +149,29 @@ const AdminSidebar: React.FC<SidebarProps> = ({
       {/* Brand Logo & Title */}
       <div className="p-4 border-b border-pink-100">
         <Link
-          to="/admin-dashboard/dashboard"
+          to="/"
           onClick={onItemClick}
-          className="flex items-center gap-3 group"
+          title="Go to ShobNow Homepage"
+          aria-label="Go to ShobNow Homepage"
+          className="flex items-center gap-3 group cursor-pointer"
         >
           <div className="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-md transition-transform group-hover:scale-105 shrink-0">
             <img
               src={shobNowLogo}
-              alt="ShopNow Logo"
+              alt="ShobNow Logo"
               className="w-full h-full object-contain"
             />
           </div>
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="font-extrabold text-[#171b4b] text-base tracking-tight font-sans truncate">
-                ShopNow
+                ShobNow
               </span>
               <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-primary text-white shadow-xs">
                 Admin
               </span>
             </div>
-          <span className="text-[11px] text-[#747997] font-medium truncate flex items-center gap-1">
+            <span className="text-[11px] text-[#747997] font-medium truncate flex items-center gap-1">
               <Sparkles className="w-3 h-3 text-primary inline" /> Control Center
             </span>
           </div>
@@ -195,19 +197,17 @@ const AdminSidebar: React.FC<SidebarProps> = ({
                 key={item.label}
                 to={item.href}
                 onClick={onItemClick}
-                className={`group flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
-                  isActive
+                className={`group flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${isActive
                     ? "bg-primary text-white shadow-md shadow-primary/25 font-semibold"
                     : "text-[#34375f] hover:text-primary hover:bg-pink-50"
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-3">
                   <Icon
-                    className={`w-4 h-4 transition-colors ${
-                      isActive
+                    className={`w-4 h-4 transition-colors ${isActive
                         ? "text-white"
                         : "text-[#747997] group-hover:text-primary"
-                    }`}
+                      }`}
                   />
                   <span>{item.label}</span>
                 </div>
@@ -215,11 +215,10 @@ const AdminSidebar: React.FC<SidebarProps> = ({
                 {item.badge && (
                   <Badge
                     variant="secondary"
-                    className={`text-[10px] px-1.5 py-0.5 font-bold uppercase rounded-md transition-colors ${
-                      isActive
+                    className={`text-[10px] px-1.5 py-0.5 font-bold uppercase rounded-md transition-colors ${isActive
                         ? "bg-white/20 text-white border-transparent"
                         : "bg-primary/15 text-primary border border-primary/30"
-                    }`}
+                      }`}
                   >
                     {item.badge}
                   </Badge>
@@ -232,19 +231,17 @@ const AdminSidebar: React.FC<SidebarProps> = ({
             <div key={item.label}>
               <button
                 onClick={() => toggleMenu(item.label)}
-                className={`group flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ${
-                  isActive
+                className={`group flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ${isActive
                     ? "bg-primary text-white shadow-md shadow-primary/25 font-semibold"
                     : "text-[#34375f] hover:text-primary hover:bg-pink-50"
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-3">
                   <Icon
-                    className={`w-4 h-4 transition-colors ${
-                      isActive
+                    className={`w-4 h-4 transition-colors ${isActive
                         ? "text-white"
                         : "text-[#747997] group-hover:text-primary"
-                    }`}
+                      }`}
                   />
                   <span>{item.label}</span>
                 </div>
@@ -259,9 +256,8 @@ const AdminSidebar: React.FC<SidebarProps> = ({
                     </Badge>
                   )}
                   <ChevronDown
-                    className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${
-                      isOpen ? "rotate-180" : ""
-                    }`}
+                    className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${isOpen ? "rotate-180" : ""
+                      }`}
                   />
                 </div>
               </button>
@@ -275,11 +271,10 @@ const AdminSidebar: React.FC<SidebarProps> = ({
                         key={child.label}
                         to={child.href}
                         onClick={onItemClick}
-                        className={`block px-3 py-1.5 text-xs rounded-lg transition-all ${
-                          childActive
+                        className={`block px-3 py-1.5 text-xs rounded-lg transition-all ${childActive
                             ? "text-primary font-semibold bg-primary/10"
                             : "text-gray-400 hover:text-white hover:bg-white/5"
-                        }`}
+                          }`}
                       >
                         {child.label}
                       </Link>

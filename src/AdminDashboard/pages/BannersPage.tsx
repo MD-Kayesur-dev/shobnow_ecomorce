@@ -175,7 +175,7 @@ const BannersPage = () => {
         </button>
       </header>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         <Stat label="Total banners" value={summaryData?.meta.total} />
         <Stat label="Active" value={allBanners.filter((banner) => banner.status === "ACTIVE").length} tone="green" />
         <Stat label="Drafts" value={allBanners.filter((banner) => banner.status === "DRAFT").length} tone="amber" />
@@ -183,15 +183,15 @@ const BannersPage = () => {
       </section>
 
       <section className="rounded-2xl border border-pink-100 bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="relative min-w-[220px] flex-1">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <label className="relative w-full sm:min-w-[220px] sm:flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search title, placement or target URL" className="w-full rounded-xl border border-pink-100 bg-pink-50/40 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-primary" />
           </label>
-          <select value={type} onChange={(event) => { setType(event.target.value as BannerType | "ALL"); setPage(1); }} className="rounded-xl border border-pink-100 bg-white px-3 py-2.5 text-sm text-slate-700">
+          <select value={type} onChange={(event) => { setType(event.target.value as BannerType | "ALL"); setPage(1); }} className="w-full sm:w-auto rounded-xl border border-pink-100 bg-white px-3 py-2.5 text-sm text-slate-700">
             <option value="ALL">All placements</option>{ALL_TYPES.map((kind) => <option key={kind} value={kind}>{TYPE_LABELS[kind]}</option>)}
           </select>
-          <select value={status} onChange={(event) => { setStatus(event.target.value as BannerStatus | "ALL"); setPage(1); }} className="rounded-xl border border-pink-100 bg-white px-3 py-2.5 text-sm text-slate-700">
+          <select value={status} onChange={(event) => { setStatus(event.target.value as BannerStatus | "ALL"); setPage(1); }} className="w-full sm:w-auto rounded-xl border border-pink-100 bg-white px-3 py-2.5 text-sm text-slate-700">
             <option value="ALL">All statuses</option><option value="ACTIVE">Active</option><option value="DRAFT">Draft</option>
           </select>
           <span className="text-xs text-slate-500">{data?.meta.total ?? 0} total</span>
@@ -223,7 +223,7 @@ const BannersPage = () => {
             </tbody>
           </table>
         </div>
-        <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3 text-xs text-slate-500"><span>Page {data?.meta.page ?? page} of {Math.max(data?.meta.totalPages ?? 1, 1)}</span><div className="flex gap-2"><button disabled={page <= 1 || isFetching} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-lg border border-slate-200 px-3 py-1.5 disabled:opacity-40">Previous</button><button disabled={page >= (data?.meta.totalPages ?? 1) || isFetching} onClick={() => setPage((value) => value + 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 disabled:opacity-40">Next</button></div></div>
+        <div className="flex flex-col gap-3 border-t border-slate-100 px-5 py-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between"><span>Page {data?.meta.page ?? page} of {Math.max(data?.meta.totalPages ?? 1, 1)}</span><div className="flex gap-2"><button disabled={page <= 1 || isFetching} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-lg border border-slate-200 px-3 py-1.5 disabled:opacity-40">Previous</button><button disabled={page >= (data?.meta.totalPages ?? 1) || isFetching} onClick={() => setPage((value) => value + 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 disabled:opacity-40">Next</button></div></div>
       </section>
 
       {(creating || editing) && <div className="fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-slate-950/55 p-4 backdrop-blur-sm" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog(); }}>
@@ -245,7 +245,7 @@ const BannersPage = () => {
         </form>
       </div>}
 
-      {selected && <div className="fixed inset-0 z-[80] grid place-items-center bg-slate-950/55 p-4 backdrop-blur-sm" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog(); }}><section role="dialog" aria-modal="true" className="w-full max-w-2xl overflow-hidden rounded-2xl border border-pink-100 bg-white shadow-2xl"><div className="flex items-center justify-between px-5 py-4"><div><h2 className="font-bold text-[#171b4b]">Banner details</h2><p className="text-xs text-slate-500">{selected.id}</p></div><button onClick={closeDialog} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Close"><X className="h-4 w-4" /></button></div><img src={imageUrl(selected.image)} alt={selected.title || "Homepage banner"} className="max-h-[55vh] w-full bg-slate-50 object-contain" /><div className="grid gap-3 p-5 text-sm sm:grid-cols-2"><Detail label="Title" value={selected.title || "Untitled"} /><Detail label="Placement" value={TYPE_LABELS[selected.type]} /><Detail label="Status" value={selected.status} /><Detail label="Position / order" value={`${selected.position ?? "—"} / ${selected.sortOrder ?? "—"}`} /><Detail label="Target URL" value={selected.targetUrl || "—"} /><Detail label="Schedule" value={selected.startsAt ? `${new Date(selected.startsAt).toLocaleString()} – ${selected.endsAt ? new Date(selected.endsAt).toLocaleString() : "No end"}` : "Not scheduled"} /></div><div className="flex justify-end border-t border-pink-100 px-5 py-4"><button onClick={() => openEdit(selected)} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white"><Pencil className="h-4 w-4" /> Edit banner</button></div></section></div>}
+      {selected && <div className="fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm sm:p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog(); }}><section role="dialog" aria-modal="true" className="my-auto max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-pink-100 bg-white shadow-2xl"><div className="flex items-center justify-between px-5 py-4"><div><h2 className="font-bold text-[#171b4b]">Banner details</h2><p className="text-xs text-slate-500">{selected.id}</p></div><button onClick={closeDialog} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Close"><X className="h-4 w-4" /></button></div><img src={imageUrl(selected.image)} alt={selected.title || "Homepage banner"} className="max-h-[55vh] w-full bg-slate-50 object-contain" /><div className="grid gap-3 p-5 text-sm sm:grid-cols-2"><Detail label="Title" value={selected.title || "Untitled"} /><Detail label="Placement" value={TYPE_LABELS[selected.type]} /><Detail label="Status" value={selected.status} /><Detail label="Position / order" value={`${selected.position ?? "—"} / ${selected.sortOrder ?? "—"}`} /><Detail label="Target URL" value={selected.targetUrl || "—"} /><Detail label="Schedule" value={selected.startsAt ? `${new Date(selected.startsAt).toLocaleString()} – ${selected.endsAt ? new Date(selected.endsAt).toLocaleString() : "No end"}` : "Not scheduled"} /></div><div className="flex justify-end border-t border-pink-100 px-5 py-4"><button onClick={() => openEdit(selected)} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white"><Pencil className="h-4 w-4" /> Edit banner</button></div></section></div>}
     </div>
   );
 };

@@ -150,7 +150,7 @@ export default function PromoCarouselBannersPage() {
 
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-pink-100 bg-white p-4 shadow-sm">
         <p className="text-sm text-slate-600">This carousel has its own API, database records, uploads, and admin controls.</p>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value as PromoCarouselStatus | "ALL"); setPage(1); }} className="rounded-xl border border-pink-100 bg-white px-3 py-2 text-sm text-slate-700">
             <option value="ALL">All statuses</option><option value="ACTIVE">Active</option><option value="DRAFT">Draft</option>
           </select>
@@ -192,7 +192,7 @@ export default function PromoCarouselBannersPage() {
         </section>
       )}
 
-      <div className="flex items-center justify-between text-xs text-slate-500">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
         <span>Page {data?.meta.page ?? page} of {pageCount}</span>
         <div className="flex gap-2">
           <button type="button" disabled={page <= 1 || isFetching} onClick={() => setPage((current) => Math.max(1, current - 1))} className="rounded-lg border border-slate-200 px-3 py-1.5 disabled:opacity-40">Previous</button>

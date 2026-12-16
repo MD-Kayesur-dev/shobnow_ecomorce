@@ -32,7 +32,7 @@ const UserSidebar: React.FC<UserSidebarProps> = ({ onItemClick }) => {
   };
   return (
     <aside className="sn-sidebar">
-      <Link to="/" onClick={onItemClick} className="sn-brand"><img src="/shobnow-logo.png" alt="Shop Now" /></Link>
+      <Link to="/" onClick={onItemClick} title="Go to ShobNow Homepage" aria-label="Go to ShobNow Homepage" className="sn-brand"><img src="/shobnow-logo.png" alt="ShobNow" /></Link>
       <nav className="sn-side-nav" aria-label="User dashboard">
         {items.map(({ label, href, icon: Icon }) => {
           const active = label === "Dashboard" ? location.pathname === "/user-dashboard" || location.pathname === "/user-dashboard/dashboard" : location.pathname === href;

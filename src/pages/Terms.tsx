@@ -31,11 +31,10 @@ const Terms: React.FC = () => {
               <Link
                 key={tab.label}
                 to={tab.path}
-                className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                  isActive
+                className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${isActive
                     ? "bg-pink-800 dark:bg-pink-700 text-white shadow-xs"
                     : "bg-white dark:bg-[#111622] text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-800"
-                }`}
+                  }`}
               >
                 {tab.label}
               </Link>
@@ -55,7 +54,7 @@ const Terms: React.FC = () => {
               Terms & Conditions
             </h1>
             <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-2">
-              Last updated: January 2026 • Effective for all KC Bazar users in Bangladesh
+              Last updated: January 2026 • Effective for all ShobNow users in Bangladesh
             </p>
           </div>
 
@@ -63,7 +62,7 @@ const Terms: React.FC = () => {
           <div className="bg-pink-50/60 dark:bg-pink-950/30 border border-pink-200/80 dark:border-pink-900/40 rounded-2xl p-4 sm:p-5 mb-8 flex items-start gap-3.5">
             <AlertCircle size={20} className="text-pink-800 dark:text-[#FF4D82] shrink-0 mt-0.5" />
             <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-200 leading-relaxed">
-              Welcome to <strong>KC Bazar</strong>. By accessing or using our website, mobile application, or purchasing products, you agree to be bound by the terms outlined below. Please read them carefully.
+              Welcome to <strong>ShobNow</strong>. By accessing or using our website, mobile application, or purchasing products, you agree to be bound by the terms outlined below. Please read them carefully.
             </p>
           </div>
 
@@ -78,7 +77,7 @@ const Terms: React.FC = () => {
                 Acceptance & Eligibility
               </h2>
               <p>
-                By creating an account, browsing our catalog, or placing an order on KC Bazar, you confirm that you are at least 18 years of age (or have parental/guardian consent) and are legally capable of entering into binding contracts under the laws of Bangladesh.
+                By creating an account, browsing our catalog, or placing an order on ShobNow, you confirm that you are at least 18 years of age (or have parental/guardian consent) and are legally capable of entering into binding contracts under the laws of Bangladesh.
               </p>
             </div>
 
@@ -91,7 +90,7 @@ const Terms: React.FC = () => {
                 Product Authenticity & Descriptions
               </h2>
               <p>
-                KC Bazar strictly guarantees the 100% authenticity of all products sold on our platform. We source goods directly from authorized brand importers, foreign brand subsidiaries, and licensed distributors. While we strive to display accurate descriptions, ingredient lists, and high-resolution images, subtle color variations may occur depending on your screen settings.
+                ShobNow strictly guarantees the 100% authenticity of all products sold on our platform. We source goods directly from authorized brand importers, foreign brand subsidiaries, and licensed distributors. While we strive to display accurate descriptions, ingredient lists, and high-resolution images, subtle color variations may occur depending on your screen settings.
               </p>
             </div>
 
@@ -122,7 +121,7 @@ const Terms: React.FC = () => {
                 Order Confirmation & Cancellation
               </h2>
               <p>
-                Once an order is placed, our system will generate an order confirmation with your invoice number. KC Bazar reserves the right to cancel any order in the event of stock unavailability, suspicious or fraudulent activity, or unverified contact details. Customers may cancel orders free of charge prior to dispatch by contacting support.
+                Once an order is placed, our system will generate an order confirmation with your invoice number. ShobNow reserves the right to cancel any order in the event of stock unavailability, suspicious or fraudulent activity, or unverified contact details. Customers may cancel orders free of charge prior to dispatch by contacting support.
               </p>
             </div>
 
@@ -135,7 +134,7 @@ const Terms: React.FC = () => {
                 Intellectual Property
               </h2>
               <p>
-                All content, trademarks, logos, graphics, and design layouts appearing on KC Bazar are protected by copyright and intellectual property laws of Bangladesh. Reproduction, redistribution, or commercial use without prior written consent is strictly prohibited.
+                All content, trademarks, logos, graphics, and design layouts appearing on ShobNow are protected by copyright and intellectual property laws of Bangladesh. Reproduction, redistribution, or commercial use without prior written consent is strictly prohibited.
               </p>
             </div>
 

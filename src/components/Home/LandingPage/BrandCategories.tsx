@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useRef } from "react";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { useGetStoreFilterOptionsQuery } from "@/redux/features/storefront/storefrontApi";
 import { getImageUrl } from "@/utils/imageUrl";
@@ -117,6 +118,13 @@ export default function BrandCategories({
   className = "",
 }: BrandCategoriesProps) {
   const displayTitle = title.replace(/&amp;/g, "&");
+  const sectionRef = useRef<HTMLElement>(null);
+  const shouldReduceMotion = useReducedMotion();
+  const isSectionInView = useInView(sectionRef, {
+    once: false,
+    margin: "-80px 0px -80px 0px",
+  });
+  const revealCards = shouldReduceMotion || isSectionInView;
   const { data, isLoading } = useGetStoreFilterOptionsQuery();
   const apiCategories = data?.data?.categories || [];
 
@@ -182,20 +190,48 @@ export default function BrandCategories({
   }));
 
   return (
-    <section className={`w-full bg-[#FDFDFD] dark:bg-[#090D14] py-10 sm:py-14 md:py-18 transition-colors duration-200 ${className}`}>
+    <section
+      ref={sectionRef}
+      className={`w-full bg-[#FDFDFD] dark:bg-[#090D14] py-10 sm:py-14 md:py-18 transition-colors duration-200 ${className}`}
+    >
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Heading */}
-        <div className="text-center mb-8 sm:mb-12">
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 28 }}
+          animate={
+            revealCards
+              ? { opacity: 1, y: 0 }
+              : { opacity: 0, y: 28 }
+          }
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="text-center mb-8 sm:mb-12"
+        >
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-faustina font-['Faustina'] font-bold text-black dark:text-white tracking-tight leading-tight sm:leading-[50.40px]">
             {displayTitle}
           </h2>
-        </div>
+        </motion.div>
 
         {/* Row 1 */}
         {row1Categories.length > 0 && (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 lg:gap-5 mb-6 sm:mb-8 justify-items-center">
-            {row1Categories.map((item) => (
-              <FigmaCategoryCapsule key={item.id} item={item} />
+            {row1Categories.map((item, index) => (
+              <motion.div
+                key={item.id}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 56, scale: 0.95 }}
+                animate={
+                  revealCards
+                    ? { opacity: 1, y: 0, scale: 1 }
+                    : { opacity: 0, y: 56, scale: 0.95 }
+                }
+                transition={{
+                  duration: revealCards ? 0.6 : 0.2,
+                  delay: revealCards ? index * 0.06 : 0,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="w-full max-w-[208px] flex justify-center"
+              >
+                <FigmaCategoryCapsule item={item} />
+              </motion.div>
             ))}
           </div>
         )}
@@ -203,8 +239,24 @@ export default function BrandCategories({
         {/* Row 2 */}
         {row2Categories.length > 0 && (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 lg:gap-5 justify-items-center">
-            {row2Categories.map((item) => (
-              <FigmaCategoryCapsule key={item.id} item={item} />
+            {row2Categories.map((item, index) => (
+              <motion.div
+                key={item.id}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 56, scale: 0.95 }}
+                animate={
+                  revealCards
+                    ? { opacity: 1, y: 0, scale: 1 }
+                    : { opacity: 0, y: 56, scale: 0.95 }
+                }
+                transition={{
+                  duration: revealCards ? 0.6 : 0.2,
+                  delay: revealCards ? (row1Categories.length + index) * 0.06 : 0,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="w-full max-w-[208px] flex justify-center"
+              >
+                <FigmaCategoryCapsule item={item} />
+              </motion.div>
             ))}
           </div>
         )}

@@ -13,6 +13,7 @@ import {
   useGetWishlistQuery, useRemoveWishlistItemMutation,
 } from "@/redux/features/storefront/storefrontApi";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks/redux-hook";
+import { findProductSourceElement, triggerCartBagAnimation } from "@/utils/cartBagAnimation";
 
 const apiOrigin = (import.meta.env.VITE_API_ENDPOINT || "http://localhost:4001/api/v1").replace(/\/api\/v\d+\/?$/, "");
 const imageUrl = (url?: string | null) => !url ? "" : /^https?:\/\//i.test(url) ? url : `${apiOrigin}${url.startsWith("/") ? "" : "/"}${url}`;
@@ -52,6 +53,7 @@ const ProductDetails = () => {
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [selectedBundle, setSelectedBundle] = useState<string[]>([]);
   const addingBundleRef = useRef(false);
+  const mainImageRef = useRef<HTMLImageElement | null>(null);
 
   const { data: wishlistResponse } = useGetWishlistQuery(undefined, { skip: !user });
   const [addWishlist, { isLoading: addingWishlist }] = useAddWishlistItemMutation();
@@ -110,25 +112,47 @@ const ProductDetails = () => {
     const price = Number(itemVariant?.sellingPrice ?? item.salePrice ?? item.price);
     const itemImages = item.media || [];
     const itemImage = imageUrl(itemImages.find((m) => m.isPrimary)?.imageUrl || itemImages[0]?.imageUrl);
+    const itemStock = Number(itemVariant?.stockQuantity ?? item.stock ?? 0);
     return {
       id: item.id, slug: item.slug, name: item.name, price,
       ...(Number(item.price) > price ? { originalPrice: Number(item.price) } : {}),
       image: itemImage, brand: item.brand?.name || undefined, category: item.category?.slug,
       selectedSize: itemVariant?.variantName || undefined, quantity: count,
       variantId: itemVariant?.id,
+      maxStock: itemStock,
     };
   };
-  const addProductToCart = (item: StoreProduct, count = 1, openDrawer = true) => {
-    dispatch(addToCart({ ...makeCartItem(item, count), openDrawer }));
+  const addProductToCart = (item: StoreProduct, count = 1, openDrawer = true, sourceEl?: HTMLElement | null) => {
+    const cartItem = makeCartItem(item, count);
+    const inCartQty = cartItems.find(
+      (entry) => String(entry.id) === String(cartItem.id) && (entry.selectedSize || "") === (cartItem.selectedSize || ""),
+    )?.quantity ?? 0;
+    const itemStock = cartItem.maxStock ?? 0;
+    if (itemStock <= 0) {
+      toast.error("This item is currently out of stock.");
+      return;
+    }
+    if (inCartQty >= itemStock) {
+      toast.error(`Only ${itemStock} left in stock for ${item.name}.`);
+      return;
+    }
+    triggerCartBagAnimation({
+      image: cartItem.image,
+      name: cartItem.name,
+      sourceEl: sourceEl ?? mainImageRef.current,
+      openDrawer,
+    });
+    dispatch(addToCart({ ...cartItem, openDrawer: false }));
   };
   const addBundle = () => {
     if (addingBundleRef.current) return;
     const itemsToAdd = bundleProducts.filter((item) => item.id === product.id || selectedBundle.includes(item.id));
     if (!itemsToAdd.length) return;
     addingBundleRef.current = true;
-    itemsToAdd.forEach((item) => addProductToCart(item, 1, false));
+    itemsToAdd.forEach((item, index) => {
+      window.setTimeout(() => addProductToCart(item, 1, false, mainImageRef.current), index * 140);
+    });
     setSelectedBundle((current) => current.filter((id) => !itemsToAdd.some((item) => item.id === id)));
-    toast.success("Selected products added to your cart.");
     window.setTimeout(() => { addingBundleRef.current = false; }, 0);
   };
   const openBeautyConsultation = () => navigate("/assistant", { state: {
@@ -182,7 +206,7 @@ const ProductDetails = () => {
             {images.length > 4 && <button onClick={() => setActiveImage((activeImage + 1) % images.length)} aria-label="Show more product images" className="grid aspect-square place-items-center rounded-xl bg-white text-[#7b3157] shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#fff0f7] hover:text-[#e72c7e] hover:shadow-md"><ChevronDown size={20}/></button>}
           </div>
           <div className="group relative order-1 aspect-square min-w-0 overflow-hidden rounded-[22px] border border-pink-100 bg-[#fff0f7] shadow-sm sm:order-2 sm:aspect-square sm:max-h-[560px]">
-            {image ? <img src={image} alt={images[activeImage]?.alt || product.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.025]" fetchPriority="high"/> : <div className="grid h-full place-items-center text-center text-sm text-slate-500"><ShoppingBag size={42} className="mx-auto mb-3 text-pink-300"/>Product image unavailable</div>}
+            {image ? <img ref={mainImageRef} src={image} alt={images[activeImage]?.alt || product.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.025]" fetchPriority="high"/> : <div className="grid h-full place-items-center text-center text-sm text-slate-500"><ShoppingBag size={42} className="mx-auto mb-3 text-pink-300"/>Product image unavailable</div>}
             {discount > 0 && <span className="absolute left-4 top-4 rounded-full bg-[#e72c7e] px-3 py-1.5 text-xs font-bold text-white">-{discount}% OFF</span>}
             <button onClick={() => void wishlistAction()} disabled={addingWishlist || removingWishlist} aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"} className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/90 text-[#ad165b] shadow-sm transition-all duration-200 hover:scale-110 hover:bg-white hover:text-[#e90068] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e72c7e]/50 disabled:opacity-60"><Heart size={20} fill={isWishlisted ? "currentColor" : "none"}/></button>
             {images.length > 1 && <><button onClick={() => setActiveImage((activeImage - 1 + images.length) % images.length)} aria-label="Previous image" className="absolute left-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white/95 text-[#26324b] opacity-0 shadow transition-all duration-200 hover:bg-[#e90068] hover:text-white group-hover:opacity-100 focus-visible:opacity-100"><ChevronLeft size={20}/></button><button onClick={() => setActiveImage((activeImage + 1) % images.length)} aria-label="Next image" className="absolute right-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white/95 text-[#26324b] opacity-0 shadow transition-all duration-200 hover:bg-[#e90068] hover:text-white group-hover:opacity-100 focus-visible:opacity-100"><ChevronRight size={20}/></button></>}
@@ -190,7 +214,7 @@ const ProductDetails = () => {
         </div>
 
         <div className="min-w-0">
-          <Link to={product.brand ? `/shop?brand=${encodeURIComponent(product.brand.slug)}` : "/shop"} className="text-base font-bold text-[#e72c7e]">{product.brand?.name || product.manufacturer || "Shop Now Studio"}</Link>
+          <Link to={product.brand ? `/shop?brand=${encodeURIComponent(product.brand.slug)}` : "/shop"} className="text-base font-bold text-[#e72c7e]">{product.brand?.name || product.manufacturer || "ShobNow Studio"}</Link>
           <h1 className="mt-1 text-3xl font-extrabold leading-tight tracking-tight text-[#101a3d] sm:text-[34px]">{product.name}</h1>
           <button type="button" onClick={() => setTab("Reviews")} className="mt-2 flex flex-wrap items-center gap-3 text-sm sm:text-base">
             <span className="flex text-slate-300">{Array.from({ length: 5 }, (_, index) => <Star key={index} size={22} className={index < Math.round(reviewSummary.averageRating) ? "fill-amber-400 text-amber-400" : "text-slate-300"}/>)}</span>
@@ -201,13 +225,13 @@ const ProductDetails = () => {
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-700">{product.shortDescription || product.description || "Explore product details and specifications below."}</p>
 
           <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1"><strong className="text-4xl font-extrabold text-[#c00759] sm:text-[44px]">{money(productPrice)}</strong>{discount > 0 && <><span className="text-base text-slate-400 line-through">{money(originalPrice)}</span><span className="rounded-full bg-[#ffe0ef] px-3 py-1 text-sm font-bold text-[#c00759]">{discount}% OFF</span></>}</div>
-          <p className={`mt-2 flex items-center gap-2 text-sm font-semibold ${inStock ? "text-emerald-700" : "text-rose-600"}`}><span className={`h-2.5 w-2.5 rounded-full ${inStock ? "bg-emerald-500" : "bg-rose-500"}`}/>{inStock ? `In stock${stockCount <= 5 ? ` Â· Only ${stockCount} left` : ""}` : "Currently out of stock"}</p>
+          <p className={`mt-2 flex items-center gap-2 text-sm font-semibold ${inStock ? "text-emerald-700" : "text-rose-600"}`}><span className={`h-2.5 w-2.5 rounded-full ${inStock ? "bg-emerald-500" : "bg-rose-500"}`}/>{inStock ? `In stock · ${stockCount}${stockCount <= 5 ? " · Low stock" : ""}` : "Currently out of stock"}</p>
 
           {product.variants.length > 0 && <label className="mt-4 block max-w-sm text-sm font-semibold">Choose option<select value={variant?.id || ""} onChange={(event) => { setSelectedVariantId(event.target.value); setQuantity(1); }} className="mt-2 h-11 w-full rounded-xl border border-pink-200 bg-white px-3 text-sm font-normal outline-none focus:border-[#e72c7e]">{product.variants.map((item) => <option key={item.id} value={item.id}>{item.variantName}{item.size ? ` Â· ${item.size}` : ""}{item.color ? ` Â· ${item.color}` : ""} â€” {money(item.sellingPrice)}{item.stockQuantity <= 0 ? " Â· Out of stock" : ""}</option>)}</select></label>}
           {detailPills.length > 0 && <div className="mt-4 flex flex-wrap gap-2.5">{detailPills.map((pill, index) => <span key={`${pill}-${index}`} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-gradient-to-r from-[#fff0f6] to-[#fff5f9] px-4 py-2 text-sm font-semibold text-[#263047]"><Sparkles size={17} className="shrink-0 text-[#e90068]"/>{pill}</span>)}</div>}
           <div className="mt-4 flex flex-wrap gap-3">
             <div className="flex h-11 items-center rounded-full border border-pink-100 bg-white shadow-sm"><button onClick={() => setQuantity(Math.max(1, quantity - 1))} disabled={quantity <= 1} aria-label="Decrease quantity" className="grid h-10 w-10 place-items-center rounded-full text-slate-700 transition-colors hover:bg-[#fff0f7] hover:text-[#e90068] disabled:opacity-40"><Minus size={15}/></button><span className="min-w-7 text-center text-sm font-bold">{quantity}</span><button onClick={() => setQuantity(Math.min(stockCount || 1, quantity + 1))} disabled={!inStock || quantity >= stockCount} aria-label="Increase quantity" className="grid h-10 w-10 place-items-center rounded-full text-slate-700 transition-colors hover:bg-[#fff0f7] hover:text-[#e90068] disabled:opacity-40"><Plus size={16}/></button></div>
-            <button onClick={() => { addProductToCart(product, quantity, true); toast.success("Added to your cart."); }} disabled={!inStock} className="inline-flex min-w-[175px] flex-1 items-center justify-center gap-2 rounded-full bg-[#e90068] px-5 py-3 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#c9005b] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e90068]/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:hover:translate-y-0 disabled:hover:shadow-none sm:flex-none"><ShoppingCart size={19}/>Add to Cart</button>
+            <button onClick={(event) => { addProductToCart(product, quantity, true, mainImageRef.current ?? findProductSourceElement(event.currentTarget)); }} disabled={!inStock} className="inline-flex min-w-[175px] flex-1 items-center justify-center gap-2 rounded-full bg-[#e90068] px-5 py-3 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#c9005b] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e90068]/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:hover:translate-y-0 disabled:hover:shadow-none sm:flex-none"><ShoppingCart size={19}/>Add to Cart</button>
             <button onClick={() => { if (!inStock) return; navigate("/checkout", { state: { buyNowItem: makeCartItem(product, quantity) } }); }} disabled={!inStock} className="inline-flex min-w-[145px] flex-1 items-center justify-center gap-2 rounded-full border border-[#e90068] bg-white px-5 py-3 text-sm font-bold text-[#c00759] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#fff0f7] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e90068]/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 sm:flex-none"><ShoppingBag size={18}/>Buy Now</button>
           </div>
           {(product.productCategory === "JEWELRY" || product.productCategory === "COSMETICS") && <section className="mt-5 grid gap-4 rounded-[26px] border border-pink-100 bg-gradient-to-br from-[#fff3f8] via-[#fff8fb] to-[#ffe7f2] p-4 shadow-sm sm:grid-cols-[minmax(0,.92fr)_minmax(0,1.2fr)] sm:items-center sm:p-5">
@@ -235,7 +259,7 @@ const ProductDetails = () => {
         <article className="rounded-3xl border border-pink-100 bg-[#fff2f8] p-5 sm:p-7"><h2 className="text-xl font-bold">Product highlights</h2><div className="mt-4 grid grid-cols-2 gap-3">{(featureChips.length ? featureChips : [product.category?.name, product.subCategory?.name, product.productCategory, product.condition].filter(Boolean) as string[]).slice(0, 4).map((item, index) => <div key={`${item}-${index}`} className="rounded-2xl bg-white p-3 text-center"><Leaf className="mx-auto mb-2 text-[#e72c7e]" size={22}/><span className="text-xs font-semibold">{item}</span></div>)}</div></article>
       </section>
 
-      <section className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-gradient-to-r from-[#fff0f7] via-white to-[#fff0f7] p-4 sm:grid-cols-4 sm:gap-4 sm:p-5">{[[ShieldCheck,"Product information",product.authenticityVerified ? "Verified details" : "See specifications"],[RotateCcw,"Returns","Review policy at checkout"],[ShoppingBag,"Payment","Options at checkout"],[Clock3,"Support","Shop Now support"]].map(([Icon,title,caption], index) => { const IconComponent = Icon as typeof ShieldCheck; return <div key={String(title)} className={`flex items-center gap-2 sm:justify-center ${index ? "sm:border-l sm:border-pink-100" : ""}`}><IconComponent className="shrink-0 text-[#e72c7e]" size={23}/><div><p className="text-xs font-bold">{String(title)}</p><p className="text-[11px] text-slate-600">{String(caption)}</p></div></div>; })}</section>
+      <section className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-gradient-to-r from-[#fff0f7] via-white to-[#fff0f7] p-4 sm:grid-cols-4 sm:gap-4 sm:p-5">{[[ShieldCheck,"Product information",product.authenticityVerified ? "Verified details" : "See specifications"],[RotateCcw,"Returns","Review policy at checkout"],[ShoppingBag,"Payment","Options at checkout"],[Clock3,"Support","ShobNow support"]].map(([Icon,title,caption], index) => { const IconComponent = Icon as typeof ShieldCheck; return <div key={String(title)} className={`flex items-center gap-2 sm:justify-center ${index ? "sm:border-l sm:border-pink-100" : ""}`}><IconComponent className="shrink-0 text-[#e72c7e]" size={23}/><div><p className="text-xs font-bold">{String(title)}</p><p className="text-[11px] text-slate-600">{String(caption)}</p></div></div>; })}</section>
 
       {bundleProducts.length > 0 && <section className="mt-5 rounded-3xl border border-pink-100 bg-gradient-to-r from-[#fff0f7] to-[#fff8fc] p-4 sm:p-6"><div className="grid gap-5 lg:grid-cols-[220px_1fr_180px] lg:items-center"><div><span className="text-xs font-bold uppercase tracking-wider text-[#d20c64]">Complete your routine</span><h2 className="mt-1 text-2xl font-extrabold">Frequently bought together</h2><p className="mt-2 text-sm text-slate-600">Choose products that are not already in your cart.</p></div><div className="flex gap-3 overflow-x-auto pb-2">{bundleProducts.map((item) => { const isMainProduct = item.id === product.id; const itemVariant = cartVariantFor(item); const itemPrice = Number(itemVariant?.sellingPrice ?? item.salePrice ?? item.price); const checked = isMainProduct || selectedBundle.includes(item.id); const itemImage = item.media.find((media) => media.isPrimary)?.imageUrl || item.media[0]?.imageUrl; return <button key={item.id} type="button" aria-pressed={checked} onClick={() => !isMainProduct && setSelectedBundle((old) => checked ? old.filter((id) => id !== item.id) : [...old, item.id])} className={`relative w-32 shrink-0 rounded-2xl border bg-white p-2 text-left ${checked ? "border-[#e72c7e]" : "border-pink-100"}`}><span className={`absolute right-2 top-2 grid h-5 w-5 place-items-center rounded border ${checked ? "border-[#e72c7e] bg-[#e72c7e] text-white" : "border-slate-300"}`}>{checked && <Check size={13}/>}</span><div className="aspect-square overflow-hidden rounded-xl bg-pink-50">{itemImage && <img src={imageUrl(itemImage)} alt={item.name} className="h-full w-full object-cover" loading="lazy"/>}</div><p className="mt-2 line-clamp-2 text-xs font-semibold">{isMainProduct ? "This product · " : ""}{item.name}</p><p className="mt-1 text-sm font-bold text-[#c00759]">{money(itemPrice)}</p></button>; })}</div><div className="text-center lg:text-right"><p className="text-xs text-slate-600">Selected total</p><strong className="text-2xl text-[#c00759]">{money(selectedBundleTotal)}</strong>{selectedBundleProducts.length > 0 ? <button type="button" onClick={addBundle} className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#e90068] px-4 py-3 text-sm font-bold text-white hover:bg-[#c9005b]"><ShoppingCart size={17}/>Add selected</button> : <p className="mt-2 text-xs text-slate-500">Select a product to add.</p>}</div></div></section>}
 

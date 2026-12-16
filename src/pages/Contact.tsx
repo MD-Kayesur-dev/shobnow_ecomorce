@@ -124,10 +124,10 @@ const Contact: React.FC = () => {
               <Mail size={22} />
             </div>
             <h3 className="text-base font-bold text-gray-900 dark:text-white mb-1">Email Support</h3>
-            <p className="mb-3 truncate text-sm font-bold text-[#A20E4C]">support@shownow.com.bd</p>
+            <p className="mb-3 truncate text-sm font-bold text-[#A20E4C]">support@shobnow.com.bd</p>
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">Average response time: 2 hours</p>
             <a
-              href="mailto:support@shownow.com.bd"
+              href="mailto:support@shobnow.com.bd"
               className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#f51372] to-[#e90068] px-4 py-2.5 text-xs font-bold text-white shadow-[0_5px_13px_rgba(233,0,104,0.18)] transition hover:brightness-105"
             >
               Send an Email <ArrowRight size={14} />

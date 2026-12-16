@@ -72,6 +72,21 @@
     background-color: #090D14;
     color: #F9FAFB;
   }
+  button:not(:disabled),
+  [type="button"]:not(:disabled),
+  [type="submit"]:not(:disabled),
+  [type="reset"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
+  button:disabled,
+  [type="button"]:disabled,
+  [type="submit"]:disabled,
+  [type="reset"]:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
 }
 
 /* Custom Swiper Pagination Styling */
@@ -122,4 +137,107 @@
   display: none !important;
   width: 0 !important;
   height: 0 !important;
+}
+
+/* ==========================================================================
+   Sonner Toast Close (X) Button Styling
+   ========================================================================== */
+[data-sonner-toast].shobnow-toast [data-close-button] {
+  left: auto !important;
+  right: 10px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  color: #f9fafb !important;
+  opacity: 0.9 !important;
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease !important;
+}
+
+[data-sonner-toast].shobnow-toast [data-close-button]:hover {
+  background: rgba(255, 255, 255, 0.26) !important;
+  border-color: rgba(255, 255, 255, 0.5) !important;
+  opacity: 1 !important;
+}
+
+[data-sonner-toast].shobnow-toast [data-close-button] svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* ==========================================================================
+   Branded Session Loader Animation (ShobNow Theme)
+   ========================================================================== */
+@keyframes shobnow-orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shobnow-bar-slide {
+  0% {
+    transform: translateX(-110%);
+  }
+  50% {
+    transform: translateX(95%);
+  }
+  100% {
+    transform: translateX(-110%);
+  }
+}
+
+.shobnow-orbit-ring {
+  padding: 3px;
+  background: conic-gradient(
+    from 0deg,
+    #A20E4C 0deg,
+    #e72c7e 120deg,
+    #F59E0B 200deg,
+    #FEEAF1 300deg,
+    #A20E4C 360deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: shobnow-orbit-spin 1.15s linear infinite;
+}
+
+.shobnow-progress-bar {
+  background: linear-gradient(90deg, #A20E4C 0%, #e72c7e 60%, #F59E0B 100%);
+  animation: shobnow-bar-slide 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shobnow-orbit-ring,
+  .shobnow-progress-bar {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   Dual-Thumb Range Slider (allows both Min and Max thumbs to drag cleanly)
+   ========================================================================== */
+.shobnow-range-thumb {
+  pointer-events: none;
+}
+
+.shobnow-range-thumb::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+
+.shobnow-range-thumb::-moz-range-thumb {
+  pointer-events: auto;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }

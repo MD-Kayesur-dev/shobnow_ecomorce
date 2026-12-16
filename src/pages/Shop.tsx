@@ -7,11 +7,12 @@ import {
 } from "@/data/shopData";
 import FigmaShopSidebar from "@/components/Shop/FigmaShopSidebar";
 import FigmaShopProductCard from "@/components/Shop/FigmaShopProductCard";
+import { ProductRevealCard } from "@/components/Shop/ProductReveal";
 import { toShopCardProduct } from "@/components/Shop/shopProductCardMapper";
 import ProductQuickViewModal from "@/components/Shop/ProductQuickViewModal";
 import NewsletterVIP from "@/components/Home/LandingPage/NewsletterVIP";
 import PromoCarouselBanner from "@/components/Home/LandingPage/PromoCarouselBanner";
-import { ChevronLeft, ChevronRight, PackageSearch, SlidersHorizontal, Grid2X2, List, Star, Leaf, Gem, Gift } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, PackageSearch, SlidersHorizontal, Grid2X2, List, Star, Leaf, Gem, Gift } from "lucide-react";
 import { toast } from "sonner";
 import { useAddWishlistItemMutation, useGetStoreFilterOptionsQuery, useGetStoreProductsQuery, useGetWishlistQuery, useRemoveWishlistItemMutation } from "@/redux/features/storefront/storefrontApi";
 import { useAppSelector } from "@/redux/hooks/redux-hook";
@@ -104,13 +105,15 @@ export const Shop: React.FC = () => {
     const sub = searchParams.get("subcategory") || "";
     const brand = searchParams.get("brand") || "";
     const q = searchParams.get("search") || "";
+    const sort = searchParams.get("sort") || "popularity";
 
     setFilters((prev) => ({
       ...prev,
       category: cat,
       subcategory: sub,
-      selectedBrands: brand ? [brand] : prev.selectedBrands,
+      selectedBrands: brand ? [brand] : [],
       search: q,
+      sortBy: sort,
     }));
     setCurrentPage(1);
   }, [searchParams]);
@@ -138,7 +141,7 @@ export const Shop: React.FC = () => {
       category: "",
       subcategory: "",
       selectedBrands: [],
-      priceRange: [PRICE_LIMITS.min, PRICE_LIMITS.max],
+      priceRange: [minPrice, maxPrice],
       inStockOnly: false,
       onSaleOnly: false,
       rating: null,
@@ -227,10 +230,11 @@ export const Shop: React.FC = () => {
 
               <div className="flex gap-3 overflow-x-auto px-0.5 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Quick product filters">
                 <button type="button" onClick={() => handleFilterChange({ onSaleOnly: !filters.onSaleOnly })} aria-pressed={filters.onSaleOnly} className={`inline-flex h-9 min-w-[144px] shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-xs font-semibold shadow-[0_2px_8px_rgba(32,24,41,0.07)] transition hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(32,24,41,0.11)] ${filters.onSaleOnly ? "border-pink-200 bg-gradient-to-r from-[#FFE5F1] to-[#FFF2F8] text-[#B11057]" : "border-[#F8E3EC] bg-gradient-to-r from-[#FFF0F7] to-white text-[#A90E50]"}`}><span aria-hidden="true" className="text-[15px] leading-none">🔥</span>Top Deals</button>
-                <button type="button" onClick={() => handleFilterChange({ sortBy: filters.sortBy === "popularity" ? "rating" : "popularity" })} aria-pressed={filters.sortBy === "rating"} className={`inline-flex h-9 min-w-[154px] shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-xs font-semibold shadow-[0_2px_8px_rgba(32,24,41,0.07)] transition hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(32,24,41,0.11)] ${filters.sortBy === "rating" ? "border-pink-200 bg-[#FFF2F8] text-[#E72C7E]" : "border-[#F8E3EC] bg-white text-[#17213B]"}`}><Star size={16} className="text-[#EC177B]" />Best Seller</button>
-                <button type="button" onClick={() => comboCategory && handleFilterChange({ category: filters.category === comboCategory.slug ? "" : comboCategory.slug, subcategory: "" })} aria-pressed={isQuickFilterActive("combo")} className={`inline-flex h-9 min-w-[158px] shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-xs font-semibold shadow-[0_2px_8px_rgba(32,24,41,0.07)] transition hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(32,24,41,0.11)] ${isQuickFilterActive("combo") ? "border-pink-200 bg-[#FFF2F8] text-[#E72C7E]" : "border-[#F8E3EC] bg-white text-[#17213B]"}`}><Gift size={16} className="text-[#EC177B]" />Combo Offers</button>
-                <button type="button" onClick={() => skincareCategory && handleFilterChange({ category: filters.category === skincareCategory.slug ? "" : skincareCategory.slug, subcategory: "" })} aria-pressed={isQuickFilterActive("skincare")} className={`inline-flex h-9 min-w-[146px] shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-xs font-semibold shadow-[0_2px_8px_rgba(32,24,41,0.07)] transition hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(32,24,41,0.11)] ${isQuickFilterActive("skincare") ? "border-pink-200 bg-[#FFF2F8] text-[#E72C7E]" : "border-[#F8E3EC] bg-white text-[#17213B]"}`}><Leaf size={16} className="text-[#EC177B]" />Skin Care</button>
-                <button type="button" onClick={() => jewelryCategory && handleFilterChange({ category: filters.category === jewelryCategory.slug ? "" : jewelryCategory.slug, subcategory: "" })} aria-pressed={isQuickFilterActive("jewelry")} className={`inline-flex h-9 min-w-[140px] shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-xs font-semibold shadow-[0_2px_8px_rgba(32,24,41,0.07)] transition hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(32,24,41,0.11)] ${isQuickFilterActive("jewelry") ? "border-pink-200 bg-[#FFF2F8] text-[#E72C7E]" : "border-[#F8E3EC] bg-white text-[#17213B]"}`}><Gem size={16} className="text-[#EC177B]" />Jewelry</button>
+                <button type="button" onClick={() => handleFilterChange({ sortBy: filters.sortBy === "popularity" ? "newest" : "popularity" })} aria-pressed={filters.sortBy === "popularity"} className={`inline-flex h-9 min-w-[154px] shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-xs font-semibold shadow-[0_2px_8px_rgba(32,24,41,0.07)] transition hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(32,24,41,0.11)] ${filters.sortBy === "popularity" ? "border-pink-200 bg-[#FFF2F8] text-[#E72C7E]" : "border-[#F8E3EC] bg-white text-[#17213B]"}`}><Star size={16} className="text-[#EC177B]" />Best Seller</button>
+                <button type="button" onClick={() => handleFilterChange({ inStockOnly: !filters.inStockOnly })} aria-pressed={filters.inStockOnly} className={`inline-flex h-9 min-w-[140px] shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-xs font-semibold shadow-[0_2px_8px_rgba(32,24,41,0.07)] transition hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(32,24,41,0.11)] ${filters.inStockOnly ? "border-pink-200 bg-[#FFF2F8] text-[#E72C7E]" : "border-[#F8E3EC] bg-white text-[#17213B]"}`}><CheckCircle2 size={16} className="text-[#EC177B]" />In Stock</button>
+                {comboCategory && <button type="button" onClick={() => handleFilterChange({ category: filters.category === comboCategory.slug ? "" : comboCategory.slug, subcategory: "" })} aria-pressed={isQuickFilterActive("combo")} className={`inline-flex h-9 min-w-[158px] shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-xs font-semibold shadow-[0_2px_8px_rgba(32,24,41,0.07)] transition hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(32,24,41,0.11)] ${isQuickFilterActive("combo") ? "border-pink-200 bg-[#FFF2F8] text-[#E72C7E]" : "border-[#F8E3EC] bg-white text-[#17213B]"}`}><Gift size={16} className="text-[#EC177B]" />Combo Offers</button>}
+                {skincareCategory && <button type="button" onClick={() => handleFilterChange({ category: filters.category === skincareCategory.slug ? "" : skincareCategory.slug, subcategory: "" })} aria-pressed={isQuickFilterActive("skincare")} className={`inline-flex h-9 min-w-[146px] shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-xs font-semibold shadow-[0_2px_8px_rgba(32,24,41,0.07)] transition hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(32,24,41,0.11)] ${isQuickFilterActive("skincare") ? "border-pink-200 bg-[#FFF2F8] text-[#E72C7E]" : "border-[#F8E3EC] bg-white text-[#17213B]"}`}><Leaf size={16} className="text-[#EC177B]" />Skin Care</button>}
+                {jewelryCategory && <button type="button" onClick={() => handleFilterChange({ category: filters.category === jewelryCategory.slug ? "" : jewelryCategory.slug, subcategory: "" })} aria-pressed={isQuickFilterActive("jewelry")} className={`inline-flex h-9 min-w-[140px] shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-xs font-semibold shadow-[0_2px_8px_rgba(32,24,41,0.07)] transition hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(32,24,41,0.11)] ${isQuickFilterActive("jewelry") ? "border-pink-200 bg-[#FFF2F8] text-[#E72C7E]" : "border-[#F8E3EC] bg-white text-[#17213B]"}`}><Gem size={16} className="text-[#EC177B]" />Jewelry</button>}
               </div>
             </div>
 
@@ -247,15 +251,21 @@ export const Shop: React.FC = () => {
               </div>
             ) : paginatedProducts.length > 0 ? (
               <div className={`grid ${viewMode === "grid" ? "grid-cols-2 md:grid-cols-3 xl:grid-cols-5" : "grid-cols-1"} gap-3 sm:gap-4`}>
-                {paginatedProducts.map((product) => (
-                  <FigmaShopProductCard
-                    key={product.id}
-                    product={product}
-                    onQuickView={setQuickViewProduct}
-                    isWishlisted={!!wishlist[product.id]}
-                    onToggleWishlist={handleToggleWishlist}
-                    viewMode={viewMode}
-                  />
+                {paginatedProducts.map((product, index) => (
+                  <ProductRevealCard
+                    key={`${product.id}-${currentPage}-${viewMode}`}
+                    index={index}
+                    columns={viewMode === "grid" ? 5 : 1}
+                    className="h-full"
+                  >
+                    <FigmaShopProductCard
+                      product={product}
+                      onQuickView={setQuickViewProduct}
+                      isWishlisted={!!wishlist[product.id]}
+                      onToggleWishlist={handleToggleWishlist}
+                      viewMode={viewMode}
+                    />
+                  </ProductRevealCard>
                 ))}
               </div>
             ) : (
@@ -284,7 +294,7 @@ export const Shop: React.FC = () => {
 
             {/* Pagination Controls */}
             {totalPages > 1 && (
-              <div className="mt-12 flex items-center justify-between border-t border-[#F6E7ED] dark:border-gray-800 pt-6 px-2">
+              <div className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-[#F6E7ED] dark:border-gray-800 pt-6 px-2">
                 <button
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
@@ -357,15 +367,19 @@ export const Shop: React.FC = () => {
               brands={filterOptions?.brands || []}
               minPrice={minPrice}
               maxPrice={maxPrice}
-              onFilterChange={(newF) => {
-                handleFilterChange(newF);
-                setIsMobileFiltersOpen(false);
-              }}
+              onFilterChange={handleFilterChange}
               onResetFilters={() => {
                 handleResetFilters();
                 setIsMobileFiltersOpen(false);
               }}
             />
+            <button
+              type="button"
+              onClick={() => setIsMobileFiltersOpen(false)}
+              className="mt-4 w-full rounded-xl bg-[#A20E4C] py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#7E0B3B]"
+            >
+              Show {totalItems} {totalItems === 1 ? "Product" : "Products"}
+            </button>
           </div>
         </div>
       )}

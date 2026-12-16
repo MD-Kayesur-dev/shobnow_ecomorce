@@ -11,7 +11,7 @@ const baseURL = import.meta.env.VITE_API_ENDPOINT || "http://localhost:4001/api/
 
 const getVisitorId = () => {
   if (typeof window === "undefined") return undefined;
-  const storageKey = "shopnow_visitor_id";
+  const storageKey = "shobnow_visitor_id";
   let visitorId = window.localStorage.getItem(storageKey);
   if (!visitorId) {
     visitorId = typeof window.crypto?.randomUUID === "function"

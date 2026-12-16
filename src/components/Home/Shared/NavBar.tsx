@@ -42,6 +42,21 @@ const NavBar: React.FC = () => {
   const { data: filterResponse } = useGetStoreFilterOptionsQuery();
   const apiCategories = filterResponse?.data?.categories || [];
   const [now, setNow] = useState(() => Date.now());
+  const [bagPulse, setBagPulse] = useState(false);
+
+  useEffect(() => {
+    let pulseTimer: number | undefined;
+    const handleBagLanded = () => {
+      setBagPulse(true);
+      if (pulseTimer !== undefined) window.clearTimeout(pulseTimer);
+      pulseTimer = window.setTimeout(() => setBagPulse(false), 420);
+    };
+    window.addEventListener("shobnow:bag-landed", handleBagLanded);
+    return () => {
+      window.removeEventListener("shobnow:bag-landed", handleBagLanded);
+      if (pulseTimer !== undefined) window.clearTimeout(pulseTimer);
+    };
+  }, []);
 
   useEffect(() => {
     if (!promoBar?.endsAt) return;
@@ -128,10 +143,10 @@ const NavBar: React.FC = () => {
       </div>}
       <div className="border-b border-[#f3e8ee] bg-white">
         <div className="mx-auto flex min-h-[58px] max-w-[1440px] items-center gap-3 px-3 sm:gap-4 sm:px-6 lg:gap-5">
-          <Link to="/" className="group flex shrink-0 items-center" aria-label="Shop Now home">
+          <Link to="/" className="group flex shrink-0 items-center" aria-label="ShobNow home">
             <img
               src={shobNowLogo}
-              alt="Shop Now"
+              alt="ShobNow"
               className="h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.04] sm:h-12"
             />
           </Link>
@@ -179,15 +194,16 @@ const NavBar: React.FC = () => {
             </Link>
             <button
               type="button"
+              data-shobnow-cart-target="true"
               onClick={() => dispatch(openCartDrawer())}
               aria-label={`Shopping cart${cartCount ? `, ${cartCount} items` : ""}`}
               title="Shopping cart"
-              className="relative flex h-9 items-center justify-center gap-1.5 rounded-full px-2 text-[#22283a] transition-colors hover:bg-[#fff0f7] hover:text-[#d90060]"
+              className={`relative flex h-9 items-center justify-center gap-1.5 rounded-full px-2 text-[#22283a] transition-all duration-300 hover:bg-[#fff0f7] hover:text-[#d90060] ${bagPulse ? "scale-115 bg-[#fff0f7] text-[#d90060] ring-2 ring-[#e90070]/35" : ""}`}
             >
               <ShoppingCart size={20} strokeWidth={1.8} />
               <span className="hidden text-xs font-semibold xl:inline">Cart</span>
               {cartCount > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#e90070] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+                <span className={`absolute -right-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#e90070] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white transition-transform duration-300 ${bagPulse ? "scale-125" : ""}`}>
                   {cartCount > 99 ? "99+" : cartCount}
                 </span>
               )}

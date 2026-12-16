@@ -1,7 +1,12 @@
 import React from "react";
+import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { Product } from "@/data/shopData";
 import FigmaShopProductCard from "@/components/Shop/FigmaShopProductCard";
+import {
+  ProductRevealCard,
+  useSectionViewportReveal,
+} from "@/components/Shop/ProductReveal";
 import {
   useGetStoreProductsQuery,
   mapStoreProductToUi,
@@ -18,6 +23,7 @@ export const TopSellingSection: React.FC<TopSellingSectionProps> = ({
   wishlist = {},
   onToggleWishlist,
 }) => {
+  const { sectionRef, shouldReduceMotion, isVisible } = useSectionViewportReveal();
   const { data, isLoading } = useGetStoreProductsQuery({
     page: 1,
     limit: 10,
@@ -47,25 +53,40 @@ export const TopSellingSection: React.FC<TopSellingSectionProps> = ({
   }
 
   return (
-    <section className="w-full bg-[#FFF9FB] dark:bg-[#090D14] py-12 sm:py-16 transition-colors duration-200">
+    <section
+      ref={sectionRef}
+      className="w-full bg-[#FFF9FB] dark:bg-[#090D14] py-12 sm:py-16 transition-colors duration-200"
+    >
       <div className="max-w-[1360px] mx-auto px-4 sm:px-8">
         {/* Section Heading */}
-        <div className="text-center mb-10 sm:mb-12">
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 28 }}
+          animate={isVisible ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="text-center mb-10 sm:mb-12"
+        >
           <h2 className="text-3xl sm:text-[42px] font-faustina font-bold text-black dark:text-white tracking-tight leading-tight">
             Top Selling
           </h2>
-        </div>
+        </motion.div>
 
         {/* 5-Column x 2-Row Grid using the verified Shop card theme */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4 mb-10 sm:mb-12">
-          {topSelling.map((product) => (
-            <FigmaShopProductCard
+          {topSelling.map((product, index) => (
+            <ProductRevealCard
               key={product.id}
-              product={product}
-              onQuickView={onQuickView}
-              isWishlisted={!!wishlist[product.id]}
-              onToggleWishlist={onToggleWishlist}
-            />
+              index={index}
+              columns={5}
+              visible={isVisible}
+              className="h-full"
+            >
+              <FigmaShopProductCard
+                product={product}
+                onQuickView={onQuickView}
+                isWishlisted={!!wishlist[product.id]}
+                onToggleWishlist={onToggleWishlist}
+              />
+            </ProductRevealCard>
           ))}
         </div>
 

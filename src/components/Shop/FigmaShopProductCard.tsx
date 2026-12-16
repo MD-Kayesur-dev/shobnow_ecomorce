@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Heart, ShoppingCart, Eye, Star } from "lucide-react";
 import { Product } from "@/data/shopData";
-import { useAppDispatch } from "@/redux/hooks/redux-hook";
-import { addToCart } from "@/redux/features/cart/cartSlice";
+import { useAppDispatch, useAppSelector } from "@/redux/hooks/redux-hook";
+import { addToCart, selectCartItems } from "@/redux/features/cart/cartSlice";
+import { findProductSourceElement, triggerCartBagAnimation } from "@/utils/cartBagAnimation";
 import { toast } from "sonner";
 
 export interface FigmaShopProductCardProps {
@@ -22,9 +23,16 @@ export const FigmaShopProductCard: React.FC<FigmaShopProductCardProps> = ({
   viewMode = "grid",
 }) => {
   const dispatch = useAppDispatch();
+  const cartItems = useAppSelector(selectCartItems);
   const navigate = useNavigate();
   const [imageFailed, setImageFailed] = useState(false);
+  const imageWrapRef = useRef<HTMLDivElement | null>(null);
   const productUrl = `/product/${product.slug}`;
+  const selectedSize = product.volume || (product.sizes && product.sizes[0]);
+  const inCartQty = cartItems.find(
+    (item) => item.id === product.id && (item.selectedSize || "") === (selectedSize || ""),
+  )?.quantity ?? 0;
+  const atMaxStock = product.inStock && product.stockQuantity > 0 && inCartQty >= product.stockQuantity;
 
   const handleCardClick = (event: React.MouseEvent<HTMLElement>) => {
     // Let the wishlist, quick-view, cart and explicit product links keep their own actions.
@@ -40,13 +48,23 @@ export const FigmaShopProductCard: React.FC<FigmaShopProductCardProps> = ({
     }
   };
 
-  const handleAddToCart = (e: React.MouseEvent) => {
+  const handleAddToCart = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!product.inStock) {
+    if (!product.inStock || product.stockQuantity <= 0) {
       toast.error("This item is currently out of stock");
       return;
     }
+    if (atMaxStock) {
+      toast.error(`Only ${product.stockQuantity} left in stock for ${product.name}`);
+      return;
+    }
+    triggerCartBagAnimation({
+      image: product.image,
+      name: product.name,
+      sourceEl: imageWrapRef.current ?? findProductSourceElement(e.currentTarget),
+      openDrawer: true,
+    });
     dispatch(addToCart({
       id: product.id,
       slug: product.slug,
@@ -56,9 +74,10 @@ export const FigmaShopProductCard: React.FC<FigmaShopProductCardProps> = ({
       image: product.image,
       brand: product.brand,
       category: product.category,
-      selectedSize: product.volume || (product.sizes && product.sizes[0]),
+      selectedSize,
+      maxStock: product.stockQuantity,
+      openDrawer: false,
     }));
-    toast.success(`Added ${product.name} to cart!`);
   };
 
   const handleWishlistClick = (e: React.MouseEvent) => {
@@ -76,7 +95,7 @@ export const FigmaShopProductCard: React.FC<FigmaShopProductCardProps> = ({
       onKeyDown={handleCardKeyDown}
       className={`group relative w-full cursor-pointer overflow-hidden rounded-2xl border border-[#F3E5EC] bg-white transition-[transform,border-color,box-shadow] duration-200 hover:z-20 hover:scale-[1.02] hover:border-[#E72C7E] hover:shadow-[0_10px_26px_rgba(231,44,126,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E72C7E]/50 dark:border-gray-800 dark:bg-[#111622] dark:hover:border-[#E72C7E] ${viewMode === "list" ? "flex flex-row items-stretch" : "flex flex-col"}`}
     >
-      <div className={`relative overflow-hidden bg-[#FFF5F8] dark:bg-gray-800/50 ${viewMode === "list" ? "aspect-square w-32 shrink-0 sm:w-48" : "aspect-[1.62/1] w-full"}`}>
+      <div ref={imageWrapRef} className={`relative overflow-hidden bg-[#FFF5F8] dark:bg-gray-800/50 ${viewMode === "list" ? "aspect-square w-32 shrink-0 sm:w-48" : "aspect-[1.62/1] w-full"}`}>
         <Link to={`/product/${product.slug}`} className="block h-full w-full">
           {product.image && !imageFailed ? (
           <img src={product.image} alt={product.name} className="h-full w-full object-cover object-center" loading="lazy" onError={() => setImageFailed(true)} />
@@ -111,14 +130,16 @@ export const FigmaShopProductCard: React.FC<FigmaShopProductCardProps> = ({
             <span className="text-sm font-bold leading-5 text-[#B11057] dark:text-pink-300 sm:text-base">৳{product.price.toLocaleString()}</span>
             {product.originalPrice && <span className="text-[10px] text-slate-400 line-through">৳{product.originalPrice.toLocaleString()}</span>}
           </div>
-          <div className="mt-0.5 flex items-center gap-1.5 text-[10px] font-medium leading-4">
-            <span className={product.inStock ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500 dark:text-slate-400"}>{product.inStock ? "In stock" : "Out of stock"}</span>
-            {product.inStock && product.stockQuantity > 0 && product.stockQuantity <= 5 && <span className="text-amber-600">· Only {product.stockQuantity} left</span>}
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] font-medium leading-4">
+            <span className={!product.inStock ? "text-slate-500 dark:text-slate-400" : product.stockQuantity <= 5 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}>
+              {product.inStock ? `In stock · ${product.stockQuantity}` : "Out of stock"}
+            </span>
+            {product.inStock && product.stockQuantity > 0 && product.stockQuantity <= 5 && <span className="text-amber-600 dark:text-amber-400">· Low stock</span>}
           </div>
         </div>
 
-        <button type="button" onClick={handleAddToCart} disabled={!product.inStock} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-[9px] border border-[#E72C7E] bg-[#E72C7E] px-2 py-2 text-xs font-bold leading-4 text-white shadow-sm transition-colors hover:border-[#C91664] hover:bg-[#C91664] disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-300 disabled:text-white disabled:opacity-80 dark:border-[#E72C7E] dark:bg-[#E72C7E] dark:text-white dark:hover:border-[#C91664] dark:hover:bg-[#C91664]">
-          <ShoppingCart size={13} /><span>{product.inStock ? "Add to Cart" : "Out of Stock"}</span>
+        <button type="button" onClick={handleAddToCart} disabled={!product.inStock || atMaxStock} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-[9px] border border-[#E72C7E] bg-[#E72C7E] px-2 py-2 text-xs font-bold leading-4 text-white shadow-sm transition-colors hover:border-[#C91664] hover:bg-[#C91664] disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-300 disabled:text-white disabled:opacity-80 dark:border-[#E72C7E] dark:bg-[#E72C7E] dark:text-white dark:hover:border-[#C91664] dark:hover:bg-[#C91664]">
+          <ShoppingCart size={13} /><span>{!product.inStock ? "Out of Stock" : atMaxStock ? "Max in Cart" : "Add to Cart"}</span>
         </button>
       </div>
     </article>

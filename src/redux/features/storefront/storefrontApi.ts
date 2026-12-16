@@ -76,7 +76,66 @@ export type OrderRequest = {
   addressLine: string; city: string; area?: string; postalCode?: string;
   customerNote?: string; couponCode?: string; paymentMethod: "CALL_CONFIRMATION" | "BKASH" | "NAGAD" | "ROCKET" | "BANK_TRANSFER";
 };
-export interface CustomerOrder { id: string; orderNumber: string; status: string; total: string | number; recipientName: string; recipientPhone: string }
+export interface OrderPaymentInstruction {
+  method: "CALL_CONFIRMATION" | "BKASH" | "NAGAD" | "ROCKET" | "BANK_TRANSFER";
+  methodName: string;
+  destination?: string | null;
+  amount: string | number;
+  reference: string;
+  instructions: string;
+}
+export interface CustomerOrder {
+  id: string;
+  orderNumber: string;
+  status: string;
+  paymentStatus?: string;
+  paymentMethod?: string;
+  total: string | number;
+  recipientName: string;
+  recipientPhone: string;
+  paymentInstructions?: OrderPaymentInstruction;
+}
+export interface OrderPaymentRecord {
+  id: string;
+  method: string;
+  status: string;
+  transactionId: string;
+  payerPhone: string;
+  amount: string | number;
+  submittedAt: string;
+  reviewedAt?: string | null;
+  reviewNote?: string | null;
+}
+export interface OrderEventRecord {
+  id: string;
+  status: string;
+  message: string;
+  createdAt: string;
+}
+export interface CustomerOrderDetail {
+  id: string;
+  orderNumber: string;
+  status: string;
+  paymentStatus: string;
+  paymentMethod: string;
+  subtotal: string | number;
+  discountAmount: string | number;
+  couponCode?: string | null;
+  deliveryFee: string | number;
+  total: string | number;
+  currencyCode: string;
+  recipientName: string;
+  recipientPhone: string;
+  recipientEmail?: string | null;
+  addressLine: string;
+  city: string;
+  area?: string | null;
+  customerNote?: string | null;
+  createdAt: string;
+  items: Array<{ productName: string; variantName?: string | null; quantity: number; unitPrice: string | number; lineTotal: string | number }>;
+  payments: OrderPaymentRecord[];
+  events: OrderEventRecord[];
+}
 export interface MyOrderSummary {
   id: string; orderNumber: string; status: string; paymentStatus: string; paymentMethod: string;
   total: string | number; currencyCode: string; createdAt: string;
@@ -144,10 +203,23 @@ export const storefrontApi = baseApi.injectEndpoints({
     }),
     createOrder: build.mutation<Envelope<CustomerOrder>, OrderRequest>({
       query: (body) => ({ url: "/orders", method: "POST", body }),
+      invalidatesTags: ["Products", "Orders", "Taxonomy"],
     }),
     getMyOrders: build.query<{ data: MyOrderSummary[]; meta?: { page: number; limit: number; total: number; totalPages: number } }, void>({
       query: () => "/orders?limit=50",
       providesTags: ["Orders"],
+    }),
+    getMyOrderById: build.query<Envelope<CustomerOrderDetail>, string>({
+      query: (orderId) => `/orders/${orderId}`,
+      providesTags: ["Orders"],
+    }),
+    submitOrderPayment: build.mutation<Envelope<unknown>, { orderId: string; transactionId: string; payerPhone: string; amount: number }>({
+      query: ({ orderId, ...body }) => ({ url: `/orders/${orderId}/payment`, method: "POST", body }),
+      invalidatesTags: ["Orders"],
+    }),
+    cancelMyOrder: build.mutation<Envelope<CustomerOrder>, string>({
+      query: (orderId) => ({ url: `/orders/${orderId}/cancel`, method: "POST" }),
+      invalidatesTags: ["Orders", "Products", "Taxonomy"],
     }),
     submitSupportRequest: build.mutation<Envelope<{ id: string; reference: string; status: string; createdAt: string }>, SupportRequestInput>({
       query: (body) => ({ url: "/support/requests", method: "POST", body }),
@@ -179,7 +251,7 @@ export const storefrontApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useSubscribeNewsletterMutation, useGetPromoBarQuery, useGetDeliveryConfigQuery, useGetPaymentMethodsQuery, useGetSavedAddressesQuery, useSaveSavedAddressMutation, useGetStoreFilterOptionsQuery, useGetStoreCategoriesQuery, useGetStoreBrandsQuery, useGetStoreProductsQuery, useGetStoreProductQuery, useGetProductReviewsQuery, useGetRecentProductReviewsQuery, useCreateProductReviewMutation, useGetWishlistQuery, useAddWishlistItemMutation, useRemoveWishlistItemMutation, useCreateOrderMutation, useGetMyOrdersQuery, useSubmitSupportRequestMutation, useValidateCouponMutation, useStartJewelryTryOnMutation, useGetJewelryTryOnQuery, useDeleteJewelryTryOnMutation, useSaveAiLookMutation, useGetAiLooksQuery, useDeleteAiLookMutation, useSetAiLookFavoriteMutation } = storefrontApi;
+export const { useSubscribeNewsletterMutation, useGetPromoBarQuery, useGetDeliveryConfigQuery, useGetPaymentMethodsQuery, useGetSavedAddressesQuery, useSaveSavedAddressMutation, useGetStoreFilterOptionsQuery, useGetStoreCategoriesQuery, useGetStoreBrandsQuery, useGetStoreProductsQuery, useGetStoreProductQuery, useGetProductReviewsQuery, useGetRecentProductReviewsQuery, useCreateProductReviewMutation, useGetWishlistQuery, useAddWishlistItemMutation, useRemoveWishlistItemMutation, useCreateOrderMutation, useGetMyOrdersQuery, useGetMyOrderByIdQuery, useSubmitOrderPaymentMutation, useCancelMyOrderMutation, useSubmitSupportRequestMutation, useValidateCouponMutation, useStartJewelryTryOnMutation, useGetJewelryTryOnQuery, useDeleteJewelryTryOnMutation, useSaveAiLookMutation, useGetAiLooksQuery, useDeleteAiLookMutation, useSetAiLookFavoriteMutation } = storefrontApi;
 
 export function mapStoreProductToUi(product: StoreProduct): Product {
   const primaryMedia = product.media?.find((media) => media.isPrimary) || product.media?.[0];
@@ -203,7 +275,7 @@ export function mapStoreProductToUi(product: StoreProduct): Product {
     rating: product.reviewSummary?.averageRating || 0,
     reviewsCount: product.reviewSummary?.reviewCount || 0,
     inStock: product.stock > 0 || product.variants?.some((variant) => variant.stockQuantity > 0) || false,
-    stockQuantity: product.stock,
+    stockQuantity: Math.max(product.stock || 0, ...(product.variants || []).map((variant) => variant.stockQuantity || 0)),
     image,
     hoverImage: getImageUrl(product.media?.[1]?.imageUrl) || image,
     description: product.shortDescription || product.description || "",

@@ -1,9 +1,11 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Heart, Eye, ShoppingCart, Star, Check } from "lucide-react";
 import { Product } from "@/data/shopData";
-import { useAppDispatch } from "@/redux/hooks/redux-hook";
-import { addToCart } from "@/redux/features/cart/cartSlice";
+import { useAppDispatch, useAppSelector } from "@/redux/hooks/redux-hook";
+import { addToCart, selectCartItems } from "@/redux/features/cart/cartSlice";
+import { findProductSourceElement, triggerCartBagAnimation } from "@/utils/cartBagAnimation";
+import { toast } from "sonner";
 
 export interface ProductCardProps {
   product: Product;
@@ -23,14 +25,31 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onToggleWishlist,
 }) => {
   const dispatch = useAppDispatch();
+  const cartItems = useAppSelector(selectCartItems);
   const [isHovered, setIsHovered] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
+  const imageRef = useRef<HTMLImageElement | null>(null);
+  const selectedSize = product.volume || (product.sizes && product.sizes[0]);
+  const inCartQty = cartItems.find(
+    (item) => item.id === product.id && (item.selectedSize || "") === (selectedSize || ""),
+  )?.quantity ?? 0;
+  const atMaxStock = product.inStock && product.stockQuantity > 0 && inCartQty >= product.stockQuantity;
 
-  const handleAddToCart = (e: React.MouseEvent) => {
+  const handleAddToCart = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!product.inStock) return;
+    if (!product.inStock || product.stockQuantity <= 0) return;
+    if (atMaxStock) {
+      toast.error(`Only ${product.stockQuantity} left in stock for ${product.name}`);
+      return;
+    }
     setJustAdded(true);
+    triggerCartBagAnimation({
+      image: product.image,
+      name: product.name,
+      sourceEl: imageRef.current ?? findProductSourceElement(e.currentTarget),
+      openDrawer: true,
+    });
     dispatch(
       addToCart({
         id: product.id,
@@ -41,9 +60,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         image: product.image,
         brand: product.brand,
         category: product.category,
-        selectedSize: product.volume || (product.sizes && product.sizes[0]),
+        selectedSize,
+        maxStock: product.stockQuantity,
         quantity: 1,
-        openDrawer: true,
+        openDrawer: false,
       })
     );
     if (onAddToCart) {
@@ -71,6 +91,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <div className="relative w-full sm:w-52 h-52 shrink-0 bg-gray-50 dark:bg-gray-800 rounded-lg overflow-hidden flex items-center justify-center">
           <Link to={`/product/${product.slug}`} className="block w-full h-full">
             <img
+              ref={imageRef}
               src={isHovered && product.hoverImage ? product.hoverImage : product.image}
               alt={product.name}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
@@ -136,7 +157,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     product.inStock ? "bg-emerald-500" : "bg-rose-500"
                   }`}
                 />
-                {product.inStock ? "In stock" : "Out of stock"}
+                {product.inStock ? `In stock · ${product.stockQuantity}` : "Out of stock"}
               </span>
             </div>
 
@@ -183,9 +204,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
             <button
               onClick={handleAddToCart}
-              disabled={!product.inStock}
+              disabled={!product.inStock || atMaxStock}
               className={`px-4 sm:px-6 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-all duration-200 cursor-pointer ${
-                !product.inStock
+                !product.inStock || atMaxStock
                   ? "bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed"
                   : justAdded
                   ? "bg-emerald-600 text-white shadow-md scale-105"
@@ -200,7 +221,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               ) : (
                 <>
                   <ShoppingCart size={16} />
-                  <span>{product.inStock ? "Add to cart" : "Out of stock"}</span>
+                  <span>{!product.inStock ? "Out of stock" : atMaxStock ? "Max in cart" : "Add to cart"}</span>
                 </>
               )}
             </button>
@@ -221,6 +242,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       <div className="relative w-full aspect-square bg-[#fcfbfa] dark:bg-gray-800/40 overflow-hidden">
         <Link to={`/product/${product.slug}`} className="block w-full h-full">
           <img
+            ref={imageRef}
             src={isHovered && product.hoverImage ? product.hoverImage : product.image}
             alt={product.name}
             className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500 ease-out"
@@ -294,7 +316,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   product.inStock ? "bg-emerald-500" : "bg-rose-500"
                 }`}
               />
-              {product.inStock ? "In stock" : "Out"}
+              {product.inStock ? `In stock · ${product.stockQuantity}` : "Out"}
             </span>
           </div>
 
@@ -341,10 +363,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
           <button
             onClick={handleAddToCart}
-            disabled={!product.inStock}
-            title={product.inStock ? "Add to cart" : "Item out of stock"}
+            disabled={!product.inStock || atMaxStock}
+            title={!product.inStock ? "Item out of stock" : atMaxStock ? `Max stock (${product.stockQuantity}) in cart` : "Add to cart"}
             className={`p-2.5 sm:px-3 sm:py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all duration-200 cursor-pointer ${
-              !product.inStock
+              !product.inStock || atMaxStock
                 ? "bg-gray-150 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed"
                 : justAdded
                 ? "bg-emerald-600 text-white scale-105"
@@ -360,7 +382,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               <>
                 <ShoppingCart size={16} />
                 <span className="hidden sm:inline">
-                  {product.inStock ? "Add" : "Out"}
+                  {!product.inStock ? "Out" : atMaxStock ? "Max" : "Add"}
                 </span>
               </>
             )}

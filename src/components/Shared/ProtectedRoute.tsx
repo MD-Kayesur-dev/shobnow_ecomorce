@@ -1,6 +1,7 @@
 // src/components/ProtectedRoute.tsx
 import { useAppSelector } from "@/redux/hooks/redux-hook";
 import { Navigate, useLocation } from "react-router-dom";
+import AuthSessionLoader from "@/components/Shared/AuthSessionLoader";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -11,7 +12,7 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
   const { user, token, isInitialized } = useAppSelector((state) => state.auth);
   const location = useLocation();
 
-  if (!isInitialized) return <div role="status" className="auth-session-loading">Restoring your secure session…</div>;
+  if (!isInitialized) return <AuthSessionLoader />;
   if (!token) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }

@@ -8,6 +8,7 @@ import {
 } from "@/redux/features/storefront/storefrontApi";
 import { useAppDispatch } from "@/redux/hooks/redux-hook";
 import { addToCart } from "@/redux/features/cart/cartSlice";
+import { findProductSourceElement, triggerCartBagAnimation } from "@/utils/cartBagAnimation";
 import { getImageUrl } from "@/utils/imageUrl";
 
 const UserWishlistPage = () => {
@@ -90,9 +91,14 @@ const UserWishlistPage = () => {
                   </div>
                   <button
                     disabled={!available}
-                    onClick={() => {
-                      dispatch(addToCart({ id: product.id, slug: product.slug, name: product.name, price, ...(originalPrice ? { originalPrice } : {}), image, brand: product.brand?.name || "Authentic", category: product.productCategory || "General", openDrawer: true }));
-                      toast.success("Added to cart");
+                    onClick={(event) => {
+                      triggerCartBagAnimation({
+                        image,
+                        name: product.name,
+                        sourceEl: findProductSourceElement(event.currentTarget),
+                        openDrawer: true,
+                      });
+                      dispatch(addToCart({ id: product.id, slug: product.slug, name: product.name, price, ...(originalPrice ? { originalPrice } : {}), image, brand: product.brand?.name || "Authentic", category: product.productCategory || "General", openDrawer: false }));
                     }}
                     className="mt-auto flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-gray-300"
                   >

@@ -164,7 +164,12 @@ export const CartDrawer: React.FC = () => {
   };
 
   const updateItemQuantity = (row: (typeof pricedItems)[number], quantity: number) => {
-    dispatch(updateQuantity({ id: row.item.id, selectedSize: row.item.selectedSize, variantId: row.item.variantId, quantity }));
+    const limit = row.stock ?? row.item.maxStock;
+    if (limit !== undefined && quantity > limit) {
+      toast.error(limit <= 0 ? `${row.item.name} is out of stock.` : `Only ${limit} left in stock for ${row.item.name}.`);
+      return;
+    }
+    dispatch(updateQuantity({ id: row.item.id, selectedSize: row.item.selectedSize, variantId: row.item.variantId, quantity, maxStock: limit }));
   };
 
   return (
@@ -227,7 +232,7 @@ export const CartDrawer: React.FC = () => {
                     <Link to={`/product/${row.item.slug}`} onClick={close} className="mt-0.5 block line-clamp-2 text-xs font-medium leading-snug text-[#111827] hover:text-[#c90061] sm:text-[13px]">{row.item.name}</Link>
                     {row.item.selectedSize && <p className="mt-0.5 truncate text-[11px] text-[#64748b]">{row.item.selectedSize}</p>}
                     {row.stock !== undefined && <span className={`mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${unavailable || overStock ? "bg-[#fff0f0] text-[#c2414b]" : "bg-[#e5f7f1] text-[#078451]"}`}>
-                      <CheckCircle2 size={12}/>{unavailable ? "Out of stock" : overStock ? `Only ${row.stock} left` : "In stock"}
+                      <CheckCircle2 size={12}/>{unavailable ? "Out of stock" : overStock ? `Only ${row.stock} left` : `In stock · ${row.stock}`}
                     </span>}
                     {isCatalogLoading && !row.product && <span className="mt-1.5 inline-flex items-center gap-1 text-[10px] text-[#8190a7]"><LoaderCircle size={12} className="animate-spin"/>Checking stock</span>}
                   </div>

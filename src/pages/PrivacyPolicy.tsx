@@ -31,11 +31,10 @@ const PrivacyPolicy: React.FC = () => {
               <Link
                 key={tab.label}
                 to={tab.path}
-                className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                  isActive
+                className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${isActive
                     ? "bg-pink-800 dark:bg-pink-700 text-white shadow-xs"
                     : "bg-white dark:bg-[#111622] text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-800"
-                }`}
+                  }`}
               >
                 {tab.label}
               </Link>
@@ -63,7 +62,7 @@ const PrivacyPolicy: React.FC = () => {
           <div className="bg-pink-50/60 dark:bg-pink-950/30 border border-pink-200/80 dark:border-pink-900/40 rounded-2xl p-4 sm:p-5 mb-8 flex items-start gap-3.5">
             <ShieldCheck size={20} className="text-pink-800 dark:text-[#FF4D82] shrink-0 mt-0.5" />
             <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-200 leading-relaxed">
-              At <strong>KC Bazar</strong>, your privacy and personal information security are our paramount commitment. We will never sell, lease, or rent your personal data to any third party for marketing purposes.
+              At <strong>ShobNow</strong>, your privacy and personal information security are our paramount commitment. We will never sell, lease, or rent your personal data to any third party for marketing purposes.
             </p>
           </div>
 
@@ -78,7 +77,7 @@ const PrivacyPolicy: React.FC = () => {
                 Information We Collect
               </h2>
               <p className="mb-2">
-                When you use KC Bazar, we collect information necessary to fulfill your orders and provide an exceptional shopping experience:
+                When you use ShobNow, we collect information necessary to fulfill your orders and provide an exceptional shopping experience:
               </p>
               <ul className="list-disc list-inside space-y-1 text-gray-600 dark:text-gray-400 pl-2">
                 <li><strong>Contact details:</strong> Name, phone number, delivery address, and email address.</li>
@@ -145,7 +144,7 @@ const PrivacyPolicy: React.FC = () => {
                 Cookies and User Preferences
               </h2>
               <p>
-                KC Bazar uses essential cookies to remember your shopping cart items, manage user sessions, and analyze site performance. You may disable cookies in your browser settings, though doing so may affect cart functionality.
+                ShobNow uses essential cookies to remember your shopping cart items, manage user sessions, and analyze site performance. You may disable cookies in your browser settings, though doing so may affect cart functionality.
               </p>
             </div>
 
@@ -158,7 +157,7 @@ const PrivacyPolicy: React.FC = () => {
                 Your Privacy Rights
               </h2>
               <p>
-                You retain the right to review, update, or request deletion of your personal account information at any time. To make a data request, please email our Data Privacy Officer at <a href="mailto:privacy@kcbazar.com.bd" className="text-pink-800 dark:text-[#FF4D82] font-semibold hover:underline">privacy@kcbazar.com.bd</a>.
+                You retain the right to review, update, or request deletion of your personal account information at any time. To make a data request, please email our Data Privacy Officer at <a href="mailto:privacy@shobnow.com.bd" className="text-pink-800 dark:text-[#FF4D82] font-semibold hover:underline">privacy@shobnow.com.bd</a>.
               </p>
             </div>
           </div>
@@ -171,7 +170,7 @@ const PrivacyPolicy: React.FC = () => {
               </div>
               <div>
                 <h4 className="text-sm font-bold text-gray-900 dark:text-white">Questions about your data privacy?</h4>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Contact our privacy team at privacy@kcbazar.com.bd</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">Contact our privacy team at privacy@shobnow.com.bd</p>
               </div>
             </div>
             <Link

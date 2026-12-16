@@ -91,10 +91,10 @@ const Career: React.FC = () => {
         <div className="text-center max-w-3xl mx-auto mb-14 sm:mb-20">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-pink-50 dark:bg-pink-950/40 text-pink-800 dark:text-[#FF4D82] border border-pink-200/60 dark:border-pink-900/50 mb-3">
             <Sparkles size={13} />
-            JOIN THE KC BAZAR TEAM
+            JOIN THE ShobNow TEAM
           </span>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold font-['Faustina'] text-gray-900 dark:text-white tracking-tight">
-            Build the Future of E-Commerce with <span className="text-pink-800 dark:text-[#FF4D82] italic">KC Bazar</span>
+            Build the Future of E-Commerce with <span className="text-pink-800 dark:text-[#FF4D82] italic">ShobNow</span>
           </h1>
           <p className="mt-4 text-sm sm:text-base text-gray-600 dark:text-gray-300 leading-relaxed">
             We are passionate creators, skincare enthusiasts, and tech innovators transforming how Bangladesh shops for authentic beauty and lifestyle products. Come do your best work with us!
@@ -105,7 +105,7 @@ const Career: React.FC = () => {
         <div className="mb-16">
           <div className="text-center max-w-2xl mx-auto mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold font-['Faustina'] text-gray-900 dark:text-white">
-              Why You’ll Love Working at KC Bazar
+              Why You’ll Love Working at ShobNow
             </h2>
             <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
               We invest deeply in our people with an empowering culture and real benefits.
@@ -153,11 +153,10 @@ const Career: React.FC = () => {
               <button
                 key={dept}
                 onClick={() => setSelectedDept(dept)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                  selectedDept === dept
+                className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${selectedDept === dept
                     ? "bg-pink-800 dark:bg-pink-700 text-white shadow-xs"
                     : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
-                }`}
+                  }`}
               >
                 {dept}
               </button>
@@ -217,10 +216,10 @@ const Career: React.FC = () => {
               </p>
             </div>
             <a
-              href="mailto:careers@kcbazar.com.bd?subject=General%20Application%20-%20KC%20Bazar"
+              href="mailto:careers@shobnow.com.bd?subject=General%20Application%20-%20ShobNow"
               className="shrink-0 px-5 py-2.5 rounded-xl bg-pink-800 hover:bg-pink-900 text-white text-xs font-bold transition-all shadow-xs"
             >
-              Send Resume to careers@kcbazar.com.bd
+              Send Resume to careers@shobnow.com.bd
             </a>
           </div>
         </div>

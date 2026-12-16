@@ -2,6 +2,7 @@ export type User = {
   id: string;
   name: string;
   email: string;
+  avatar?: string | null;
   role: "admin" | "user" | "client" | "distributor" | "accountant";
   businessName?: string;
   address_Pickup_Location?: string;

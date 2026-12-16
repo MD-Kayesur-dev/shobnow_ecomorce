@@ -17,6 +17,35 @@ export type AdminStoreOrder = {
   user: { id: string; name: string; email: string } | null;
   items: Array<{ productName: string; quantity: number; lineTotal: string | number }>;
 };
+export type AdminOrderPayment = {
+  id: string;
+  method: string;
+  status: string;
+  transactionId: string;
+  payerPhone: string;
+  amount: string | number;
+  submittedAt: string;
+  reviewedAt?: string | null;
+  reviewNote?: string | null;
+};
+export type AdminOrderEvent = {
+  id: string;
+  status: string;
+  message: string;
+  createdAt: string;
+};
+export type AdminOrderDetail = Omit<AdminStoreOrder, "items"> & {
+  subtotal: string | number;
+  discountAmount: string | number;
+  couponCode?: string | null;
+  deliveryFee: string | number;
+  area?: string | null;
+  postalCode?: string | null;
+  customerNote?: string | null;
+  items: Array<{ id?: string; productName: string; variantName?: string | null; quantity: number; unitPrice?: string | number; lineTotal: string | number }>;
+  payments: AdminOrderPayment[];
+  events: AdminOrderEvent[];
+};
 export type AdminOrdersQuery = { status?: string; search?: string; page?: number; limit?: number };
 export type AdminOrderSummary = {
   totalOrders: number;
@@ -40,15 +69,43 @@ export const ordersApi = baseApi.injectEndpoints({
       query: () => "/admin/orders/summary",
       providesTags: ["Orders"],
     }),
+    getAdminOrderById: build.query<ApiResponse<AdminOrderDetail>, string>({
+      query: (orderId) => `/admin/orders/${orderId}`,
+      providesTags: ["Orders"],
+    }),
     confirmOrderCall: build.mutation<ApiResponse<AdminStoreOrder>, string>({
       query: (orderId) => ({ url: `/admin/orders/${orderId}/confirm-call`, method: "POST" }),
+      invalidatesTags: ["Orders", "Products"],
+    }),
+    confirmOrderPayment: build.mutation<ApiResponse<unknown>, { orderId: string; paymentId: string; note?: string }>({
+      query: ({ orderId, paymentId, note }) => ({
+        url: `/admin/orders/${orderId}/confirm-payment`,
+        method: "POST",
+        body: { paymentId, ...(note?.trim() ? { note: note.trim() } : {}) },
+      }),
+      invalidatesTags: ["Orders", "Products"],
+    }),
+    rejectOrderPayment: build.mutation<ApiResponse<unknown>, { orderId: string; paymentId: string; note?: string }>({
+      query: ({ orderId, paymentId, note }) => ({
+        url: `/admin/orders/${orderId}/reject-payment`,
+        method: "POST",
+        body: { paymentId, ...(note?.trim() ? { note: note.trim() } : {}) },
+      }),
       invalidatesTags: ["Orders"],
     }),
-    startConfirmedOrder: build.mutation<ApiResponse<AdminStoreOrder>, string>({
-      query: (orderId) => ({ url: `/admin/orders/${orderId}/confirm-delivery`, method: "POST", body: {} }),
-      invalidatesTags: ["Orders"],
+    startConfirmedOrder: build.mutation<ApiResponse<AdminStoreOrder>, string | { orderId: string; note?: string }>({
+      query: (arg) => {
+        const orderId = typeof arg === "string" ? arg : arg.orderId;
+        const note = typeof arg === "string" ? undefined : arg.note;
+        return {
+          url: `/admin/orders/${orderId}/confirm-delivery`,
+          method: "POST",
+          body: note?.trim() ? { note: note.trim() } : {},
+        };
+      },
+      invalidatesTags: ["Orders", "Products"],
     }),
   }),
 });
 
-export const { useGetAdminOrdersQuery, useGetAdminOrderSummaryQuery, useConfirmOrderCallMutation, useStartConfirmedOrderMutation } = ordersApi;
+export const { useGetAdminOrdersQuery, useGetAdminOrderSummaryQuery, useGetAdminOrderByIdQuery, useConfirmOrderCallMutation, useConfirmOrderPaymentMutation, useRejectOrderPaymentMutation, useStartConfirmedOrderMutation } = ordersApi;

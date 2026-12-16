@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useAppDispatch } from "@/redux/hooks/redux-hook";
 import { setUser } from "@/redux/features/auth/authSlice";
 import { useExchangeOAuthCodeMutation } from "@/redux/features/auth/authApi";
+import AuthSessionLoader from "@/components/Shared/AuthSessionLoader";
 
 const SocialAuthCallback = () => {
   const [params] = useSearchParams();
@@ -33,12 +34,12 @@ const SocialAuthCallback = () => {
         let destination = user.role === "admin" ? "/admin-dashboard" : "/user-dashboard";
         let state: unknown;
         try {
-          const saved = JSON.parse(sessionStorage.getItem("shopnow_auth_return") || "null") as { path?: string; checkoutState?: unknown } | null;
+          const saved = JSON.parse(sessionStorage.getItem("shobnow_auth_return") || "null") as { path?: string; checkoutState?: unknown } | null;
           if (saved?.path === "/checkout") {
             destination = saved.path;
             state = saved.checkoutState;
-          } else sessionStorage.removeItem("shopnow_auth_return");
-        } catch { sessionStorage.removeItem("shopnow_auth_return"); }
+          } else sessionStorage.removeItem("shobnow_auth_return");
+        } catch { sessionStorage.removeItem("shobnow_auth_return"); }
         navigate(destination, { state, replace: true });
       })
       .catch(() => {
@@ -48,9 +49,10 @@ const SocialAuthCallback = () => {
   }, [dispatch, exchange, navigate, params]);
 
   return (
-    <main className="auth-session-loading" role="status" aria-live="polite">
-      Completing secure sign-in…
-    </main>
+    <AuthSessionLoader
+      message="Completing secure sign-in…"
+      subtitle="Redirecting to your ShobNow account"
+    />
   );
 };
 

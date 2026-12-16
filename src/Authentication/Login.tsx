@@ -47,8 +47,8 @@ const Login: React.FC = () => {
   return (
     <main className="login-page">
       <div className="login-card" aria-labelledby="login-title">
-        <Link to="/" className="login-brand" aria-label="Shop Now home">
-          <img src="/Glossy%20Pink%20Shopping%20Arrow%20Logo.png" alt="Shop Now" />
+        <Link to="/" className="login-brand" aria-label="ShobNow home">
+          <img src="/Glossy%20Pink%20Shopping%20Arrow%20Logo.png" alt="ShobNow" />
         </Link>
 
         <h1 id="login-title">Login</h1>

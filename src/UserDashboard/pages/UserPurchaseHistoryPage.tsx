@@ -51,16 +51,16 @@ const UserPurchaseHistoryPage = () => {
           {filtered.map((order) => {
             const date = new Date(order.createdAt).toLocaleDateString("en-BD", { day: "numeric", month: "short", year: "numeric" });
             return (
-              <article key={order.id} className="p-5 bg-white dark:bg-[#141A24] rounded-2xl border border-gray-200/80 dark:border-gray-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex-1">
+              <article key={order.id} className="p-4 sm:p-5 bg-white dark:bg-[#141A24] rounded-2xl border border-gray-200/80 dark:border-gray-800 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+                <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <strong>Order #{order.orderNumber}</strong>
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800"><CheckCircle2 className="h-3 w-3" />Delivered {date}</span>
                   </div>
-                  <p className="mt-2 text-xs text-gray-600 dark:text-gray-300">{order.items.map((item) => item.productName).join(", ")}</p>
+                  <p className="mt-2 text-xs text-gray-600 dark:text-gray-300 break-words">{order.items.map((item) => item.productName).join(", ")}</p>
                   <p className="mt-1 text-[11px] text-gray-400">{order.items.reduce((sum, item) => sum + item.quantity, 0)} products · {order.paymentMethod}</p>
                 </div>
-                <strong className="text-base">৳{Number(order.total).toLocaleString("en-BD")}</strong>
+                <strong className="shrink-0 text-base">৳{Number(order.total).toLocaleString("en-BD")}</strong>
               </article>
             );
           })}

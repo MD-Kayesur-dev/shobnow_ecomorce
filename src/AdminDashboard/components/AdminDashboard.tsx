@@ -70,7 +70,7 @@ const AdminDashboard = () => {
       <DashboardCard />
 
       {/* Quick Navigation Cards: 5 Pillars */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
         <Link
           to="/admin-dashboard/products"
           className="p-4 bg-white rounded-2xl border border-gray-200/80 shadow-xs hover:border-primary/50 hover:shadow-md transition-all group flex flex-col justify-between"
@@ -151,7 +151,7 @@ const AdminDashboard = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Recent Orders Preview */}
         <div className="p-5 bg-white rounded-2xl border border-gray-200/80 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
             <div className="flex items-center gap-2">
               <ShoppingBag className="w-4 h-4 text-primary" />
               <h2 className="text-base font-bold text-gray-900 ">
@@ -204,7 +204,7 @@ const AdminDashboard = () => {
 
         {/* Low Stock Alerts Preview */}
         <div className="p-5 bg-white rounded-2xl border border-gray-200/80 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-500" />
               <h2 className="text-base font-bold text-gray-900 ">

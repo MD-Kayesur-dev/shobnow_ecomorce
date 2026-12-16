@@ -53,7 +53,7 @@ export const ShowNowLogo: React.FC<ShowNowLogoProps> = ({
           className={`${currentSize.script} font-bold tracking-tight ${textColor} transition-transform group-hover:scale-105 inline-block`}
           style={{ fontFamily: "'Dancing Script', cursive, serif" }}
         >
-          Show
+          Shob
         </span>
         <span
           className={`${currentSize.serif} font-serif tracking-[0.22em] font-extrabold ${textColor}`}

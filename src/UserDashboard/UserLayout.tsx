@@ -14,7 +14,7 @@ const UserLayout = () => {
   return <div className="sn-dashboard-layout">
     <div className="sn-desktop-sidebar"><UserSidebar /></div>
     <div className="sn-main-area">
-      <UserDashboardNavbar onMobileMenuToggle={() => setIsMobileMenuOpen(true)} userName={user?.name || "Shop Now customer"} />
+      <UserDashboardNavbar onMobileMenuToggle={() => setIsMobileMenuOpen(true)} userName={user?.name || "ShobNow customer"} />
       <main className="sn-page-content"><Outlet /></main>
     </div>
     <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>

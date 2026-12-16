@@ -13,6 +13,7 @@ export interface CartItem {
   selectedSize?: string;
   variantId?: string;
   quantity: number;
+  maxStock?: number;
 }
 
 export interface CartState {
@@ -25,7 +26,7 @@ export interface CartState {
 // Helper to load persisted cart from localStorage safely
 const loadCartFromStorage = (): CartItem[] => {
   try {
-    const raw = localStorage.getItem("choicelegacy_cart");
+    const raw = localStorage.getItem("shobnow_cart");
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) return parsed;
@@ -38,7 +39,7 @@ const loadCartFromStorage = (): CartItem[] => {
 
 const saveCartToStorage = (items: CartItem[]) => {
   try {
-    localStorage.setItem("choicelegacy_cart", JSON.stringify(items));
+    localStorage.setItem("shobnow_cart", JSON.stringify(items));
   } catch (err) {
     console.error("Failed to save cart to storage", err);
   }
@@ -69,6 +70,7 @@ export const cartSlice = createSlice({
         selectedSize?: string;
         variantId?: string;
         quantity?: number;
+        maxStock?: number;
         openDrawer?: boolean;
       }>
     ) => {
@@ -84,8 +86,13 @@ export const cartSlice = createSlice({
         selectedSize,
         variantId,
         quantity = 1,
+        maxStock,
         openDrawer = true,
       } = action.payload;
+
+      if (maxStock !== undefined && maxStock <= 0) {
+        return;
+      }
 
       // Unique match by id and size
       const existingIndex = state.items.findIndex(
@@ -93,8 +100,20 @@ export const cartSlice = createSlice({
       );
 
       if (existingIndex > -1) {
-        state.items[existingIndex].quantity += quantity;
+        const limit = maxStock ?? state.items[existingIndex].maxStock;
+        if (limit !== undefined) {
+          state.items[existingIndex].maxStock = limit;
+          state.items[existingIndex].quantity = Math.min(
+            limit,
+            state.items[existingIndex].quantity + quantity
+          );
+        } else {
+          state.items[existingIndex].quantity += quantity;
+        }
       } else {
+        const initialQuantity =
+          maxStock !== undefined ? Math.min(maxStock, quantity) : quantity;
+        if (initialQuantity <= 0) return;
         state.items.push({
           id,
           slug,
@@ -106,7 +125,8 @@ export const cartSlice = createSlice({
           category,
           selectedSize,
           variantId,
-          quantity,
+          quantity: initialQuantity,
+          ...(maxStock !== undefined ? { maxStock } : {}),
         });
       }
 
@@ -136,21 +156,27 @@ export const cartSlice = createSlice({
         selectedSize?: string;
         variantId?: string;
         quantity: number;
+        maxStock?: number;
       }>
     ) => {
-      const { id, selectedSize, quantity } = action.payload;
+      const { id, selectedSize, quantity, maxStock } = action.payload;
       const item = state.items.find(
         (i) => i.id === id && (i.selectedSize || "") === (selectedSize || "")
       );
 
       if (item) {
+        if (maxStock !== undefined) {
+          item.maxStock = maxStock;
+        }
         if (quantity <= 0) {
           state.items = state.items.filter(
             (i) =>
               !(i.id === id && (i.selectedSize || "") === (selectedSize || ""))
           );
         } else {
-          item.quantity = quantity;
+          const limit = maxStock ?? item.maxStock;
+          item.quantity =
+            limit !== undefined && limit > 0 ? Math.min(limit, quantity) : quantity;
         }
       }
 

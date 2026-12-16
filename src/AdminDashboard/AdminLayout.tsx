@@ -72,7 +72,7 @@ const AdminLayout = () => {
   };
 
   return (
-    <div className="admin-dashboard-shell flex h-screen overflow-hidden">
+    <div className="admin-dashboard-shell flex h-[100dvh] overflow-hidden">
       {/* Sidebar - Fixed on Desktop */}
       {!shouldHideSidebar() && (
         <div className="hidden lg:flex w-72 flex-col fixed inset-y-0 z-30 admin-dashboard-sidebar">
@@ -82,7 +82,7 @@ const AdminLayout = () => {
 
       {/* Main Content Area */}
       <div
-        className={`flex flex-col flex-1 transition-all duration-200 ease-in-out ${
+        className={`flex min-w-0 flex-col flex-1 transition-all duration-200 ease-in-out ${
           !shouldHideSidebar() ? "lg:ml-72" : ""
         }`}
       >
@@ -106,15 +106,15 @@ const AdminLayout = () => {
           <SheetTrigger asChild>
             <div className="hidden" />
           </SheetTrigger>
-          <SheetContent side="left" className="w-72 p-0 admin-dashboard-sidebar">
+          <SheetContent side="left" className="w-[min(18rem,85vw)] p-0 admin-dashboard-sidebar">
             <AdminSidebar onItemClick={() => setIsMobileMenuOpen(false)} />
           </SheetContent>
         </Sheet>
 
         {/* Scrollable Page Content */}
         <main
-          className={`flex-1 overflow-y-auto mt-16 admin-dashboard-content ${
-            isSidebarOpen ? "pt-4 md:pt-8" : "p-4 md:p-8"
+          className={`min-w-0 flex-1 overflow-y-auto overflow-x-hidden mt-16 admin-dashboard-content ${
+            isSidebarOpen ? "p-3 sm:p-4 md:p-8" : "p-3 sm:p-4 md:p-8"
           }`}
         >
           <div className="max-w-7xl mx-auto">

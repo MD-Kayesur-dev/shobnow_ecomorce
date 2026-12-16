@@ -29,7 +29,7 @@ import {
 } from "@/redux/features/cart/cartSlice";
 import type { CartItem } from "@/redux/features/cart/cartSlice";
 import { toast } from "sonner";
-import { type SavedAddress, type StorePaymentMethod, useCreateOrderMutation, useGetDeliveryConfigQuery, useGetPaymentMethodsQuery, useGetSavedAddressesQuery, useSaveSavedAddressMutation, useValidateCouponMutation } from "@/redux/features/storefront/storefrontApi";
+import { type OrderPaymentInstruction, type SavedAddress, type StorePaymentMethod, useCreateOrderMutation, useGetDeliveryConfigQuery, useGetPaymentMethodsQuery, useGetSavedAddressesQuery, useSaveSavedAddressMutation, useSubmitOrderPaymentMutation, useValidateCouponMutation } from "@/redux/features/storefront/storefrontApi";
 import checkoutBeautyCluster from "@/assets/banners/checkout-beauty-cluster.png";
 import orderConfirmationIllustration from "@/assets/orders/order-confirmation-illustration.png";
 
@@ -80,15 +80,21 @@ export const Payment: React.FC = () => {
 
   const [deliveryArea, setDeliveryArea] = useState<"inside" | "outside">(() => {
     if (checkoutState?.deliveryArea) return checkoutState.deliveryArea;
-    return localStorage.getItem("shopnow_delivery_area") === "outside" ? "outside" : "inside";
+    return localStorage.getItem("shobnow_delivery_area") === "outside" ? "outside" : "inside";
   });
   const [agreeTerms, setAgreeTerms] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
+  const [generatedOrderUuid, setGeneratedOrderUuid] = useState("");
   const [generatedOrderId, setGeneratedOrderId] = useState("");
   const [generatedOrderTotal, setGeneratedOrderTotal] = useState(0);
   const [generatedOrderName, setGeneratedOrderName] = useState("");
   const [generatedOrderPhone, setGeneratedOrderPhone] = useState("");
+  const [generatedPaymentInstructions, setGeneratedPaymentInstructions] = useState<OrderPaymentInstruction | null>(null);
+  const [transactionIdInput, setTransactionIdInput] = useState("");
+  const [payerPhoneInput, setPayerPhoneInput] = useState("");
+  const [paymentSubmittedOnSuccess, setPaymentSubmittedOnSuccess] = useState(false);
+  const [submitOrderPayment, { isLoading: isSubmittingPayment }] = useSubmitOrderPaymentMutation();
 
   useEffect(() => {
     if (!user) return;
@@ -122,11 +128,11 @@ export const Payment: React.FC = () => {
     if (legacyMigrationDone.current) return;
     legacyMigrationDone.current = true;
     try {
-      const legacy = JSON.parse(localStorage.getItem(`shopnow_addresses_${user.id}`) || "[]") as Array<{ label?: string; address?: string; city?: string; area?: string }>;
+      const legacy = JSON.parse(localStorage.getItem(`shobnow_addresses_${user.id}`) || "[]") as Array<{ label?: string; address?: string; city?: string; area?: string }>;
       if (!legacy.length) return;
       void Promise.all(legacy.filter((entry) => entry.address && entry.city).map((entry, index) => saveSavedAddress({
         label: entry.label || "Home", addressLine: entry.address!, city: entry.city!, deliveryArea: entry.area === "outside" ? "outside" : "inside", isDefault: index === 0,
-      }).unwrap())).then(() => localStorage.removeItem(`shopnow_addresses_${user.id}`)).catch(() => undefined);
+      }).unwrap())).then(() => localStorage.removeItem(`shobnow_addresses_${user.id}`)).catch(() => undefined);
     } catch { /* Ignore malformed legacy browser data. */ }
   }, [user, isLoadingSavedAddresses, savedAddressResponse, saveSavedAddress, checkoutState?.deliveryArea]);
 
@@ -159,12 +165,12 @@ export const Payment: React.FC = () => {
   useEffect(() => {
     if (!user) return;
     try {
-      const pending = JSON.parse(sessionStorage.getItem("shopnow_auth_return") || "null") as { path?: string; couponCode?: string } | null;
+      const pending = JSON.parse(sessionStorage.getItem("shobnow_auth_return") || "null") as { path?: string; couponCode?: string } | null;
       if (pending?.path === "/checkout" && pending.couponCode) {
         setCouponInput(pending.couponCode);
-        sessionStorage.removeItem("shopnow_auth_return");
+        sessionStorage.removeItem("shobnow_auth_return");
       }
-    } catch { sessionStorage.removeItem("shopnow_auth_return"); }
+    } catch { sessionStorage.removeItem("shobnow_auth_return"); }
   }, [user]);
 
   const handleApplyCoupon = async (event: React.FormEvent) => {
@@ -172,7 +178,7 @@ export const Payment: React.FC = () => {
     const code = couponInput.trim().toUpperCase();
     if (!code) return;
     if (!user) {
-      sessionStorage.setItem("shopnow_auth_return", JSON.stringify({
+      sessionStorage.setItem("shobnow_auth_return", JSON.stringify({
         path: "/checkout",
         checkoutState: location.state,
         couponCode: code,
@@ -205,7 +211,7 @@ export const Payment: React.FC = () => {
 
   const chooseDeliveryArea = (area: "inside" | "outside") => {
     setDeliveryArea(area);
-    localStorage.setItem("shopnow_delivery_area", area);
+    localStorage.setItem("shobnow_delivery_area", area);
   };
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
@@ -243,18 +249,53 @@ export const Payment: React.FC = () => {
         paymentMethod: paymentChoice,
       }).unwrap();
       const orderId = response.data.orderNumber;
+      setGeneratedOrderUuid(response.data.id);
       setGeneratedOrderId(orderId);
       setGeneratedOrderTotal(Number(response.data.total));
       setGeneratedOrderName(response.data.recipientName || formData.fullName.trim());
       setGeneratedOrderPhone(response.data.recipientPhone || formData.phone.trim());
+      setGeneratedPaymentInstructions(response.data.paymentInstructions ?? null);
+      setPayerPhoneInput(response.data.recipientPhone || formData.phone.trim());
+      setTransactionIdInput("");
+      setPaymentSubmittedOnSuccess(false);
       setOrderSuccess(true);
       if (!buyNowItem) dispatch(clearCart());
-      toast.success("Order submitted. Our team will call you to confirm.");
+      toast.success(
+        response.data.paymentInstructions?.destination
+          ? "Order placed. Follow the payment instructions to complete payment."
+          : "Order submitted. Our team will call you to confirm.",
+      );
     } catch (error) {
       const message = (error as { data?: { message?: string | string[] } })?.data?.message;
       toast.error(Array.isArray(message) ? message.join(" ") : message || "Could not place your order. Please try again.");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleSubmitSuccessPayment = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!generatedOrderUuid) return;
+    if (transactionIdInput.trim().length < 4) {
+      toast.error("Enter a valid transaction ID (at least 4 characters).");
+      return;
+    }
+    if (payerPhoneInput.trim().length < 7) {
+      toast.error("Enter the payer phone number (at least 7 digits).");
+      return;
+    }
+    try {
+      await submitOrderPayment({
+        orderId: generatedOrderUuid,
+        transactionId: transactionIdInput.trim(),
+        payerPhone: payerPhoneInput.trim(),
+        amount: generatedOrderTotal,
+      }).unwrap();
+      setPaymentSubmittedOnSuccess(true);
+      toast.success("Payment submitted for admin verification.");
+    } catch (error) {
+      const message = (error as { data?: { message?: string | string[] } })?.data?.message;
+      toast.error(Array.isArray(message) ? message.join(" ") : message || "Could not submit payment details.");
     }
   };
 
@@ -544,23 +585,55 @@ export const Payment: React.FC = () => {
 
       {/* Order Confirmation Modal */}
       {orderSuccess && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
-          <div className="relative w-full max-w-xl overflow-hidden rounded-[30px] border border-pink-100 bg-white p-6 text-center shadow-2xl sm:p-9">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/55 p-3 sm:p-4 backdrop-blur-sm">
+          <div className="relative my-auto max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-[30px] border border-pink-100 bg-white p-5 text-center shadow-2xl sm:p-9">
             <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-pink-50 to-transparent" />
             <div className="relative mx-auto mb-1 grid h-32 w-32 place-items-center">
               <div className="absolute inset-2 rounded-full bg-pink-100/80 blur-xl" />
               <img src={orderConfirmationIllustration} alt="Beauty order confirmed" className="relative h-full w-full object-contain" />
             </div>
-            <span className="relative inline-flex rounded-full bg-[#f8e8ef] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#A20E4C]">Order pending confirmation</span>
+            <span className="relative inline-flex rounded-full bg-[#f8e8ef] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#A20E4C]">
+              {paymentSubmittedOnSuccess
+                ? "Payment submitted for review"
+                : generatedPaymentInstructions?.destination
+                  ? "Awaiting payment transfer"
+                  : "Order pending confirmation"}
+            </span>
             <h2 className="mt-3 font-['Faustina'] text-2xl font-bold text-slate-900 sm:text-3xl">Thank you{generatedOrderName ? `, ${generatedOrderName.trim().split(/\s+/)[0]}` : ''}!</h2>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">Order <strong className="text-slate-800">#{generatedOrderId}</strong> is with our team. We’ll call the phone number you gave us to confirm it before processing.</p>
-            {generatedOrderPhone && <div className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full bg-pink-50 px-4 py-2 text-sm font-bold text-[#A20E4C]"><Phone size={15}/>{generatedOrderPhone}</div>}
-            <div className="my-6 space-y-3 rounded-2xl border border-pink-100 bg-[#fff9fc] p-4 text-left text-sm sm:p-5">
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">
+              {paymentSubmittedOnSuccess
+                ? <>Payment details for order <strong className="text-slate-800">#{generatedOrderId}</strong> were submitted and are awaiting admin verification.</>
+                : generatedPaymentInstructions?.destination
+                  ? <>Order <strong className="text-slate-800">#{generatedOrderId}</strong> has been placed. {generatedPaymentInstructions.instructions}</>
+                  : <>Order <strong className="text-slate-800">#{generatedOrderId}</strong> is with our team. We’ll call the phone number you gave us to confirm it before processing.</>}
+            </p>
+            {generatedOrderPhone && !generatedPaymentInstructions?.destination && (
+              <div className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full bg-pink-50 px-4 py-2 text-sm font-bold text-[#A20E4C]"><Phone size={15}/>{generatedOrderPhone}</div>
+            )}
+            <div className="my-5 space-y-2.5 rounded-2xl border border-pink-100 bg-[#fff9fc] p-4 text-left text-sm sm:p-5">
               <div className="flex items-center justify-between gap-3"><span className="text-slate-500">Invoice number</span><span className="text-right font-bold text-slate-800">{generatedOrderId}</span></div>
-              <div className="flex items-center justify-between gap-3"><span className="text-slate-500">Payment</span><span className="text-right font-bold text-slate-800">Phone confirmation</span></div>
+              <div className="flex items-center justify-between gap-3"><span className="text-slate-500">Payment method</span><span className="text-right font-bold text-slate-800">{generatedPaymentInstructions?.methodName || "Phone confirmation"}</span></div>
+              {generatedPaymentInstructions?.destination && (
+                <div className="flex items-center justify-between gap-3"><span className="text-slate-500">Pay to</span><span className="text-right font-bold text-[#A20E4C]">{generatedPaymentInstructions.destination}</span></div>
+              )}
               <div className="flex items-center justify-between gap-3 border-t border-pink-100 pt-3"><span className="font-semibold text-slate-700">Total amount</span><span className="text-lg font-extrabold text-[#A20E4C]">{formatTaka(generatedOrderTotal)}</span></div>
             </div>
+            {user && generatedPaymentInstructions?.destination && !paymentSubmittedOnSuccess && (
+              <form onSubmit={(event) => void handleSubmitSuccessPayment(event)} className="mb-5 space-y-2.5 rounded-2xl border border-pink-100 bg-white p-4 text-left">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#A20E4C]">Submit Transaction Details</p>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  <input required minLength={4} maxLength={100} value={transactionIdInput} onChange={(event) => setTransactionIdInput(event.target.value)} placeholder="Transaction ID (e.g. TXN8H9K2)" className="rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-[#e90068]" />
+                  <input required minLength={7} maxLength={20} value={payerPhoneInput} onChange={(event) => setPayerPhoneInput(event.target.value)} placeholder="Payer phone number" className="rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-[#e90068]" />
+                </div>
+                <button type="submit" disabled={isSubmittingPayment} className="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50">
+                  {isSubmittingPayment ? "Submitting Payment..." : `Submit Payment (${formatTaka(generatedOrderTotal)})`}
+                </button>
+              </form>
+            )}
             <div className="flex flex-col gap-3 sm:flex-row">
+              {user && (
+                <button type="button" onClick={() => navigate("/user-dashboard/orders")} className="w-full flex-1 rounded-xl border border-[#A20E4C]/25 bg-pink-50 px-5 py-3 text-sm font-bold text-[#A20E4C] transition hover:bg-pink-100">My Orders</button>
+              )}
               <button type="button" onClick={() => navigate("/")} className="w-full flex-1 rounded-xl bg-[#A20E4C] px-5 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#7E0B3B]">Return to Home</button>
               <button type="button" onClick={() => navigate("/shop")} className="w-full flex-1 rounded-xl border border-[#A20E4C]/20 bg-white px-5 py-3 text-sm font-bold text-[#A20E4C] transition hover:bg-pink-50">Continue Shopping</button>
             </div>

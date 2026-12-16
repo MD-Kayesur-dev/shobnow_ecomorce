@@ -33,14 +33,14 @@ const Layout: React.FC = () => {
 
   if (shouldHideLayout) {
     return (
-      <main className="min-h-screen w-full bg-[#FDFBF9] dark:bg-[#090D14]">
+      <main className="min-h-screen w-full overflow-x-clip bg-[#FDFBF9] dark:bg-[#090D14]">
         <Outlet />
       </main>
     );
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#FDFBF9] dark:bg-[#090D14] text-gray-900 dark:text-gray-100 transition-colors duration-200">
+    <div className="flex flex-col min-h-screen overflow-x-clip bg-[#FDFBF9] dark:bg-[#090D14] text-gray-900 dark:text-gray-100 transition-colors duration-200">
       <NavBar />
       <main className="flex-1 w-full bg-[#FDFBF9] dark:bg-[#090D14] transition-colors duration-200">
         <Outlet />

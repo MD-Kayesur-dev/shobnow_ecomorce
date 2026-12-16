@@ -148,7 +148,7 @@ const Brands: React.FC = () => {
               {ALPHABET.map((letter) => <LetterButton key={letter} label={letter} active={selectedLetter === letter} disabled={!availableLetters.has(letter)} onClick={() => setSelectedLetter(letter)} />)}
             </div>
 
-            {isLoading ? <div className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4 xl:grid-cols-8">{Array.from({ length: 8 }, (_, index) => <div key={index} className="h-[91px] animate-pulse rounded-[16px] border border-[#f0dfe5] bg-white" />)}</div>
+            {isLoading ? <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-8">{Array.from({ length: 8 }, (_, index) => <div key={index} className="h-[91px] animate-pulse rounded-[16px] border border-[#f0dfe5] bg-white" />)}</div>
               : isError ? <div className="mt-4 rounded-[16px] border border-[#f3c8d4] bg-[#fff4f6] p-8 text-center"><p className="font-semibold text-[#9d174d]">We couldn’t load the brand directory.</p><button type="button" onClick={() => void refetch()} className="mt-3 rounded-full bg-[#c90050] px-5 py-2 text-sm font-bold text-white">Retry</button></div>
                 : filteredBrands.length ? <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-8">
                   {filteredBrands.map((brand) => <BrandLogoCard key={brand.id} brand={brand} />)}

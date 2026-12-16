@@ -1,4 +1,5 @@
 import { baseApi } from "@/redux/hooks/baseApi";
+import { setUser } from "./authSlice";
 import {
   LoginRequest,
   LoginResponse,
@@ -12,7 +13,32 @@ import {
   VerifyOtpRequest,
   VerifyOtpResponse,
   SessionResponse,
+  User,
 } from "@/redux/types/auth.type";
+
+export interface MyProfileData {
+  id: string;
+  name: string | null;
+  email: string | null;
+  avatar: string | null;
+  phoneNumber: string | null;
+  role: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface MyProfileResponse {
+  success: boolean;
+  message?: string;
+  data: MyProfileData;
+}
+
+export interface UpdateMyProfilePayload {
+  name?: string;
+  phoneNumber?: string;
+  avatar?: string;
+  removeAvatar?: boolean;
+}
 
 export const authApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -68,9 +94,47 @@ export const authApi = baseApi.injectEndpoints({
         body,
       }),
     }),
-    getMyProfile: builder.query<{ success: boolean; data: { id: string; name: string | null; email: string | null; avatar: string | null; phoneNumber: string | null; role: string; status: string; createdAt: string } }, void>({
+    getMyProfile: builder.query<MyProfileResponse, void>({
       query: () => "/auth/me",
       providesTags: ["User"],
+    }),
+    updateMyProfile: builder.mutation<MyProfileResponse, FormData | UpdateMyProfilePayload>({
+      query: (body) => ({
+        url: "/auth/me",
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: ["User"],
+      async onQueryStarted(_arg, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { data: result } = await queryFulfilled;
+          const profile = result?.data;
+          const authState = (getState() as { auth?: { user?: User | null; token?: string | null } }).auth;
+          const token = authState?.token;
+          if (profile && token) {
+            const normalizedRole: User["role"] =
+              String(profile.role).toLowerCase() === "admin"
+                ? "admin"
+                : authState?.user?.role || "user";
+            dispatch(
+              setUser({
+                user: {
+                  ...authState?.user,
+                  id: profile.id,
+                  name: profile.name || profile.email || "User",
+                  email: profile.email || "",
+                  avatar: profile.avatar ?? null,
+                  role: normalizedRole,
+                  phone: profile.phoneNumber ?? undefined,
+                },
+                token,
+              }),
+            );
+          }
+        } catch {
+          // Caller handles mutation error toast
+        }
+      },
     }),
     changePassword: builder.mutation<OtpActionResponse, ChangePasswordRequest>({
       query: (body) => ({
@@ -93,5 +157,6 @@ export const {
   useResendOtpMutation,
   useVerifyOtpMutation,
   useGetMyProfileQuery,
+  useUpdateMyProfileMutation,
   useChangePasswordMutation,
 } = authApi;
