@@ -15,7 +15,7 @@ import {
 } from "@/redux/features/admin/productsApi";
 
 type StockFilter = "all" | "inStock" | "lowStock" | "outOfStock";
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 const apiBase = import.meta.env.VITE_API_ENDPOINT || "http://localhost:4001/api/v1";
 const serverOrigin = apiBase.replace(/\/api\/v\d+\/?$/, "");
 

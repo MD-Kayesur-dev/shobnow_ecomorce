@@ -180,10 +180,10 @@ export default function AiTryOnStudio() {
   const productQuery = useGetStoreProductQuery(productSlug, { skip: !productSlug });
   const { data: wishlistData } = useGetWishlistQuery(undefined, { skip: !user });
   const wishedProductIds = useMemo(() => new Set((wishlistData?.data || []).map((row) => row.product?.id)), [wishlistData]);
-  const categoryOptionsQuery = useGetStoreProductsQuery({ page: 1, limit: 50, productCategory: "JEWELRY", inStock: true, sort: "best-selling" });
+  const categoryOptionsQuery = useGetStoreProductsQuery({ page: 1, limit: 10, productCategory: "JEWELRY", inStock: true, sort: "best-selling" });
   const selectedFromList = useGetStoreProductsQuery({
     page,
-    limit: 24,
+    limit: 10,
     search: debouncedSearch || undefined,
     productCategory: "JEWELRY",
     jewelryCategory: activeTab === "All Products" ? undefined : activeCategory || undefined,

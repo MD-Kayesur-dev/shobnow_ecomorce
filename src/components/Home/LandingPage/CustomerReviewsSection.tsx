@@ -1,4 +1,5 @@
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
+import Marquee from "react-fast-marquee";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Star, BadgeCheck, Quote, Sparkles } from "lucide-react";
 import { useGetFooterBannersQuery } from "@/redux/features/banner/bannerApi";
@@ -12,29 +13,7 @@ export const CustomerReviewsSection: React.FC = () => {
   const { data: reviewsRes, isLoading: isReviewsLoading } = useGetRecentProductReviewsQuery();
   const reviews = reviewsRes?.data || [];
 
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [activePage, setActivePage] = useState(0);
-  const pageCount = Math.max(1, Math.ceil(reviews.length / 4));
-
-  const scroll = (direction: "left" | "right") => {
-    if (scrollRef.current) {
-      const firstCard = scrollRef.current.querySelector<HTMLElement>("article");
-      const scrollAmount = (firstCard?.offsetWidth ?? 320) + 16;
-      if (direction === "left") {
-        scrollRef.current.scrollBy({ left: -scrollAmount, behavior: "smooth" });
-        return;
-      }
-      scrollRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
-    }
-  };
-
-  const goToPage = (page: number) => {
-    const track = scrollRef.current;
-    if (!track) return;
-    const maxScroll = track.scrollWidth - track.clientWidth;
-    track.scrollTo({ left: pageCount <= 1 ? 0 : (maxScroll * page) / (pageCount - 1), behavior: "smooth" });
-    setActivePage(page);
-  };
+  const [direction, setDirection] = useState<"left" | "right">("left");
 
   // Helper to format review date
   const formatDate = (dateStr?: string) => {
@@ -78,25 +57,31 @@ export const CustomerReviewsSection: React.FC = () => {
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => scroll("left")}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#C9005B] hover:bg-[#A8004C] text-white flex items-center justify-center transition-all shadow-xs cursor-pointer active:scale-90"
-              title="Previous Reviews"
-              aria-label="Previous Reviews"
+              type="button"
+              onClick={() => setDirection("right")}
+              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full text-white flex items-center justify-center transition-all shadow-xs cursor-pointer active:scale-90 ${
+                direction === "right" ? "bg-[#A20E4C] ring-2 ring-[#C9005B]/30" : "bg-[#C9005B] hover:bg-[#A8004C]"
+              }`}
+              title="Scroll Reviews Left to Right"
+              aria-label="Scroll Reviews Left to Right"
             >
               <ChevronLeft size={18} />
             </button>
             <button
-              onClick={() => scroll("right")}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#C9005B] hover:bg-[#A8004C] text-white flex items-center justify-center transition-all shadow-xs cursor-pointer active:scale-90"
-              title="Next Reviews"
-              aria-label="Next Reviews"
+              type="button"
+              onClick={() => setDirection("left")}
+              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full text-white flex items-center justify-center transition-all shadow-xs cursor-pointer active:scale-90 ${
+                direction === "left" ? "bg-[#A20E4C] ring-2 ring-[#C9005B]/30" : "bg-[#C9005B] hover:bg-[#A8004C]"
+              }`}
+              title="Scroll Reviews Right to Left"
+              aria-label="Scroll Reviews Right to Left"
             >
               <ChevronRight size={18} />
             </button>
           </div>
         </div>
 
-        {/* Customer Reviews Carousel */}
+        {/* Customer Reviews Marquee */}
         {isReviewsLoading ? (
           /* Skeletons while loading */
           <div className="flex gap-4 sm:gap-6 overflow-hidden py-2">
@@ -108,21 +93,23 @@ export const CustomerReviewsSection: React.FC = () => {
             ))}
           </div>
         ) : reviews.length > 0 ? (
-          <div
-            ref={scrollRef}
-            onScroll={(event) => {
-              const { scrollLeft, scrollWidth, clientWidth } = event.currentTarget;
-              const maxScroll = scrollWidth - clientWidth;
-              setActivePage(maxScroll <= 0 || pageCount <= 1 ? 0 : Math.round((scrollLeft / maxScroll) * (pageCount - 1)));
-            }}
-            className="flex gap-4 sm:gap-6 overflow-x-auto scroll-smooth py-2 px-1 scrollbar-none snap-x"
-            style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-          >
-            {reviews.map((review) => (
-              <article
-                key={review.id}
-                className="snap-start shrink-0 w-[calc(100vw-44px)] max-w-[300px] sm:w-[360px] sm:max-w-none md:w-[390px] rounded-2xl border border-gray-200/80 dark:border-gray-800 bg-[#FAFAFA] dark:bg-[#121824] p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between"
-              >
+          <div className="relative py-2">
+            <div className="pointer-events-none absolute inset-y-0 left-0 w-6 sm:w-12 z-10 bg-gradient-to-r from-white via-white/75 to-transparent dark:from-[#090D14] dark:via-[#090D14]/75 dark:to-transparent" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 w-6 sm:w-12 z-10 bg-gradient-to-l from-white via-white/75 to-transparent dark:from-[#090D14] dark:via-[#090D14]/75 dark:to-transparent" />
+
+            <Marquee
+              speed={36}
+              direction={direction}
+              pauseOnHover={true}
+              gradient={false}
+              autoFill={reviews.length >= 3}
+              className="py-2"
+            >
+              {reviews.map((review) => (
+                <article
+                  key={review.id}
+                  className="mx-2 sm:mx-3 shrink-0 w-[285px] sm:w-[350px] md:w-[385px] min-h-[252px] rounded-2xl border border-gray-200/80 dark:border-gray-800 bg-[#FAFAFA] dark:bg-[#121824] p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between"
+                >
                 <div>
                   {/* Top: Star rating & Date */}
                   <div className="flex items-center justify-between mb-3">
@@ -210,29 +197,15 @@ export const CustomerReviewsSection: React.FC = () => {
                     </div>
                   )}
                 </div>
-              </article>
-            ))}
+                </article>
+              ))}
+            </Marquee>
           </div>
         ) : (
           <div className="py-16 text-center border border-dashed border-gray-200 dark:border-gray-800 rounded-2xl bg-gray-50/50 dark:bg-gray-900/30">
             <p className="text-gray-400 dark:text-gray-500 font-inter text-sm font-medium">
               No customer reviews available yet
             </p>
-          </div>
-        )}
-
-        {!isReviewsLoading && reviews.length > 4 && (
-          <div className="mt-6 flex items-center justify-center gap-2.5" aria-label="Review carousel pages">
-            {Array.from({ length: pageCount }, (_, index) => (
-              <button
-                key={index}
-                type="button"
-                onClick={() => goToPage(index)}
-                aria-label={`Show review page ${index + 1}`}
-                aria-current={activePage === index ? "true" : undefined}
-                className={`h-2.5 rounded-full transition-all duration-300 ${activePage === index ? "w-3.5 bg-[#c9005b]" : "w-2.5 bg-[#f8c9dc] hover:bg-[#ed8eb5]"}`}
-              />
-            ))}
           </div>
         )}
 

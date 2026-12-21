@@ -45,8 +45,8 @@ export const Shop: React.FC = () => {
   const minPrice = filterOptions?.priceRange.min ?? PRICE_LIMITS.min;
   const maxPrice = filterOptions?.priceRange.max ?? PRICE_LIMITS.max;
 
-  // Keep desktop's five-column product grid visually balanced (three full rows).
-  const [itemsPerPage] = useState<number>(15);
+  // Keep desktop's five-column product grid visually balanced (two full rows).
+  const [itemsPerPage] = useState<number>(10);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");

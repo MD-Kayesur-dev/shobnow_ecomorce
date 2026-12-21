@@ -404,7 +404,7 @@ const CategoriesBrandsPage = () => {
   const subcategoriesQuery = useGetTaxonomySubcategoriesQuery(commonQuery, { skip: activeTab !== "subcategories" });
   const brandsQuery = useGetTaxonomyBrandsQuery(commonQuery, { skip: activeTab !== "brands" });
   const categoryCountQuery = useGetTaxonomyCategoriesQuery(countQuery);
-  const categoryOptionsQuery = useGetTaxonomyCategoriesQuery({ page: 1, limit: 100 });
+  const categoryOptionsQuery = useGetTaxonomyCategoriesQuery({ page: 1, limit: 10 });
   const subcategoryCountQuery = useGetTaxonomySubcategoriesQuery(countQuery);
   const brandCountQuery = useGetTaxonomyBrandsQuery(countQuery);
   const categoryActiveQuery = useGetTaxonomyCategoriesQuery({ ...countQuery, isActive: true });

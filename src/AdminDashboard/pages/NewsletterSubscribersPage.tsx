@@ -10,7 +10,7 @@ export default function NewsletterSubscribersPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<NewsletterStatus | "">("");
   const [page, setPage] = useState(1);
-  const query = useMemo(() => ({ page, limit: 20, search: search.trim() || undefined, status: status || undefined }), [page, search, status]);
+  const query = useMemo(() => ({ page, limit: 10, search: search.trim() || undefined, status: status || undefined }), [page, search, status]);
   const { data, isLoading, isFetching, isError, refetch } = useGetNewsletterSubscribersQuery(query);
   const rows = data?.data.subscribers ?? [];
   const summary = data?.data.summary;

@@ -52,7 +52,7 @@ const CustomersPage = () => {
   const [editForm, setEditForm] = useState({ name: '', phoneNumber: '', status: 'ACTIVE' as UserStatus });
   const [saveError, setSaveError] = useState('');
   const query = useGetManagedUsersQuery(
-    { page, limit: 12, search: search || undefined, status: status || undefined },
+    { page, limit: 10, search: search || undefined, status: status || undefined },
     { refetchOnMountOrArgChange: true, refetchOnFocus: true },
   );
   const detailQuery = useGetManagedUserQuery(selectedId ?? '', { skip: !selectedId });

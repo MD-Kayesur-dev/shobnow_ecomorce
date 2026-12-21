@@ -26,7 +26,7 @@ export const TopSelling: React.FC = () => {
   const { sectionRef: bestsellersSectionRef, shouldReduceMotion: reduceMotionBest, isVisible: bestsellersVisible } = useSectionViewportReveal();
   const { sectionRef: arrivalsSectionRef, shouldReduceMotion: reduceMotionArrivals, isVisible: arrivalsVisible } = useSectionViewportReveal();
   const [activeBannerIndex, setActiveBannerIndex] = useState(0);
-  const [visibleProductCount, setVisibleProductCount] = useState(16);
+  const [visibleProductCount, setVisibleProductCount] = useState(10);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const user = useAppSelector((state) => state.auth.user);
 
@@ -35,7 +35,7 @@ export const TopSelling: React.FC = () => {
     isLoading: bestsellersLoading,
     isError: bestsellersError,
     refetch: refetchBestsellers,
-  } = useGetStoreProductsQuery({ page: 1, limit: 50, sort: "bestselling" });
+  } = useGetStoreProductsQuery({ page: 1, limit: 10, sort: "bestselling" });
   const {
     data: arrivalsResponse,
     isLoading: arrivalsLoading,
@@ -222,7 +222,7 @@ export const TopSelling: React.FC = () => {
             <div className="mt-10 flex justify-center">
               <button
                 type="button"
-                onClick={() => setVisibleProductCount((count) => Math.min(count + 16, bestsellers.length))}
+                onClick={() => setVisibleProductCount((count) => Math.min(count + 10, bestsellers.length))}
                 className="h-10 rounded-lg bg-[#E9EBEE] px-6 py-2 text-base font-semibold text-slate-600 transition-colors hover:bg-[#A20E4C] hover:text-white dark:bg-gray-800 dark:text-gray-200"
               >
                 Show more

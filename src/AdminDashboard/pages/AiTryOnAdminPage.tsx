@@ -19,7 +19,7 @@ export default function AiTryOnAdminPage() {
   const [assetVariantId, setAssetVariantId] = useState("");
   const [assetFile, setAssetFile] = useState<File | null>(null);
   const assetInputRef = useRef<HTMLInputElement>(null);
-  const { data: productsData } = useGetAdminProductsQuery({ page: 1, limit: 100, search: productSearch || undefined });
+  const { data: productsData } = useGetAdminProductsQuery({ page: 1, limit: 10, search: productSearch || undefined });
   const jewelryProducts = (productsData?.data || []).filter((product) => product.productCategory === "JEWELRY");
   const { data: assetsData, isFetching: assetsFetching } = useGetAdminTryOnAssetsQuery(selectedProductId, { skip: !selectedProductId });
   const { data: variantsData } = useGetAdminProductVariantsQuery(selectedProductId, { skip: !selectedProductId });

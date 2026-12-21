@@ -3,7 +3,11 @@ import React, { useEffect, useRef } from "react";
 import { Provider } from "react-redux";
 import Cookies from "js-cookie";
 import { store } from "../store";
-import { finishAuthInitialization, setUser } from "@/redux/features/auth/authSlice";
+import {
+  clearAccessTokenCookies,
+  finishAuthInitialization,
+  setUser,
+} from "@/redux/features/auth/authSlice";
 import { useRefreshSessionMutation } from "@/redux/features/auth/authApi";
 
 const AuthSessionBootstrap = ({ children }: { children: React.ReactNode }) => {
@@ -11,7 +15,7 @@ const AuthSessionBootstrap = ({ children }: { children: React.ReactNode }) => {
   const started = useRef(false);
 
   useEffect(() => {
-    // Remove credentials saved by the old JS-readable cookie/localStorage flow.
+    // Remove credentials saved by the legacy localStorage flow.
     Cookies.remove("token");
     localStorage.removeItem("user");
     localStorage.removeItem("persist:auth");
@@ -27,7 +31,9 @@ const AuthSessionBootstrap = ({ children }: { children: React.ReactNode }) => {
         };
         store.dispatch(setUser({ user, token: response.data.accessToken }));
       })
-      .catch(() => undefined)
+      .catch(() => {
+        clearAccessTokenCookies();
+      })
       .finally(() => store.dispatch(finishAuthInitialization()));
   }, [refreshSession]);
 

@@ -12,6 +12,8 @@ import {
   useStartConfirmedOrderMutation,
 } from "@/redux/features/admin/ordersApi";
 
+const ORDERS_PER_PAGE_LIMIT = 10;
+
 type OrderStatus = "PENDING_PAYMENT" | "PAYMENT_REVIEW" | "PAYMENT_CONFIRMED" | "DELIVERY_CONFIRMED" | "CANCELLED";
 type AdminOrder = {
   id: string;
@@ -107,7 +109,7 @@ const OrdersPage = () => {
     refetch: refetchOrders,
   } = useGetAdminOrdersQuery({
     page,
-    limit: 20,
+    limit: ORDERS_PER_PAGE_LIMIT,
     status: statusFilter,
     search: debouncedSearch || undefined,
   });
@@ -119,17 +121,17 @@ const OrdersPage = () => {
   } = useGetAdminOrderSummaryQuery();
   const { data: phoneQueueResponse, isLoading: loadingPhoneQueue } = useGetAdminOrdersQuery({
     page: 1,
-    limit: 100,
+    limit: ORDERS_PER_PAGE_LIMIT,
     status: "PENDING_PAYMENT",
   });
   const { data: reviewQueueResponse } = useGetAdminOrdersQuery({
     page: 1,
-    limit: 100,
+    limit: ORDERS_PER_PAGE_LIMIT,
     status: "PAYMENT_REVIEW",
   });
   const { data: confirmedQueueResponse } = useGetAdminOrdersQuery({
     page: 1,
-    limit: 100,
+    limit: ORDERS_PER_PAGE_LIMIT,
     status: "PAYMENT_CONFIRMED",
   });
   const { data: selectedOrderDetailResponse, isFetching: loadingOrderDetail } = useGetAdminOrderByIdQuery(

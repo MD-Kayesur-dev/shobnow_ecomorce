@@ -93,7 +93,7 @@ export default function AddProductWizardPage() {
   const { data: jewelryResult, refetch: reloadJewelry } = useGetAdminJewelryDetailsQuery(productId ?? "", { skip: !productId || productCategory !== "JEWELRY" });
   const { data: categoryResult } = useGetAdminCategoriesQuery();
   const { data: brandResult } = useGetAdminBrandsQuery();
-  const { data: subcategoryResult } = useGetTaxonomySubcategoriesQuery({ page: 1, limit: 100 });
+  const { data: subcategoryResult } = useGetTaxonomySubcategoriesQuery({ page: 1, limit: 10 });
   const [createProduct, createState] = useCreateAdminProductMutation();
   const [updateProduct, updateState] = useUpdateAdminProductMutation();
   const [uploadMedia, uploadState] = useUploadAdminProductMediaMutation();

@@ -15,7 +15,7 @@ export default function SupportRequestsPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<SupportRequestStatus | "">("");
   const [page, setPage] = useState(1);
-  const query = useMemo(() => ({ page, limit: 20, search: search.trim() || undefined, status: status || undefined }), [page, search, status]);
+  const query = useMemo(() => ({ page, limit: 10, search: search.trim() || undefined, status: status || undefined }), [page, search, status]);
   const { data, isLoading, isFetching, isError, refetch } = useGetSupportRequestsQuery(query);
   const [updateStatus, updateState] = useUpdateSupportRequestStatusMutation();
   const requests = data?.data.requests || [];

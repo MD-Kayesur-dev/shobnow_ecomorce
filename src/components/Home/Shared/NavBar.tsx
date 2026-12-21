@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { jwtDecode } from "jwt-decode";
 import {
   ChevronDown,
   Heart,
+  LayoutDashboard,
   LayoutGrid,
-  LogOut,
   Menu,
   Search,
   ShoppingCart,
@@ -13,8 +14,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks/redux-hook";
-import { logOut, useCurrentUser } from "@/redux/features/auth/authSlice";
-import { useLogoutMutation } from "@/redux/features/auth/authApi";
+import { getAccessTokenFromCookie, useCurrentUser } from "@/redux/features/auth/authSlice";
 import {
   openCartDrawer,
   selectCartTotalCount,
@@ -30,9 +30,31 @@ const NavBar: React.FC = () => {
   const dispatch = useAppDispatch();
   const cartCount = useAppSelector(selectCartTotalCount);
   const user = useAppSelector(useCurrentUser);
-  const { token, isInitialized } = useAppSelector((state) => state.auth);
-  const isLoggedIn = Boolean(token && user);
-  const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
+  const { isInitialized } = useAppSelector((state) => state.auth);
+  const [, setCookieSyncTick] = useState(0);
+  const cookieAccessToken = getAccessTokenFromCookie();
+  const isLoggedIn = Boolean(cookieAccessToken);
+
+  let tokenRole: string | undefined;
+  if (!user?.role && cookieAccessToken) {
+    try {
+      tokenRole = jwtDecode<{ role?: string }>(cookieAccessToken).role;
+    } catch {
+      tokenRole = undefined;
+    }
+  }
+  const effectiveRole = String(user?.role ?? tokenRole ?? "").toLowerCase();
+  const dashboardPath = effectiveRole === "admin" ? "/admin-dashboard" : "/user-dashboard";
+
+  useEffect(() => {
+    const syncCookieAuth = () => setCookieSyncTick((prev) => prev + 1);
+    window.addEventListener("focus", syncCookieAuth);
+    document.addEventListener("visibilitychange", syncCookieAuth);
+    return () => {
+      window.removeEventListener("focus", syncCookieAuth);
+      document.removeEventListener("visibilitychange", syncCookieAuth);
+    };
+  }, []);
   const [searchQuery, setSearchQuery] = useState("");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
@@ -98,15 +120,6 @@ const NavBar: React.FC = () => {
     if (!query) return;
     navigate(`/shop?search=${encodeURIComponent(query)}`);
     setIsMobileMenuOpen(false);
-  };
-
-  const handleLogout = async () => {
-    try {
-      await logout().unwrap();
-    } catch {
-      // Clear the local session even when the logout endpoint is unavailable.
-    }
-    dispatch(logOut());
   };
 
   const categoryItem = subNavItems.find(
@@ -208,17 +221,15 @@ const NavBar: React.FC = () => {
                 </span>
               )}
             </button>
-            {isInitialized ? (
+            {isInitialized || isLoggedIn ? (
               isLoggedIn ? (
-                <button
-                  type="button"
-                  onClick={() => void handleLogout()}
-                  disabled={isLoggingOut}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#ffe3f2] px-3 text-xs font-bold text-[#28162a] transition-all hover:bg-[#ffd0e8] hover:shadow-[0_3px_12px_rgba(217,0,96,0.15)] disabled:cursor-wait disabled:opacity-70 sm:px-3.5 sm:text-sm"
+                <Link
+                  to={dashboardPath}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#ffe3f2] px-3 text-xs font-bold text-[#28162a] transition-all hover:bg-[#ffd0e8] hover:shadow-[0_3px_12px_rgba(217,0,96,0.15)] sm:px-3.5 sm:text-sm"
                 >
-                  <LogOut size={15} />
-                  <span>{isLoggingOut ? "Logging out…" : "Logout"}</span>
-                </button>
+                  <LayoutDashboard size={15} />
+                  <span>Dashboard</span>
+                </Link>
               ) : (
                 <Link
                   to="/login"
@@ -308,6 +319,7 @@ const NavBar: React.FC = () => {
                   { name: "Virtual Assistant", path: "/assistant" },
                   { name: "Wishlist", path: "/user-dashboard/wishlist" },
                   { name: "My Orders", path: "/user-dashboard/orders" },
+                  { name: isLoggedIn ? "Dashboard" : "Login", path: isLoggedIn ? dashboardPath : "/login" },
                   { name: "Contact & FAQ", path: "/contact" },
                 ].map((item) => (
                   <Link

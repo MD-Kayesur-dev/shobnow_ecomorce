@@ -163,10 +163,10 @@ export const adminProductsApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, { id }) => [{ type: "Products", id }, { type: "Products", id: "LIST" }],
     }),
     getAdminBrands: build.query<Paginated<LookupRow>, void>({
-      query: () => ({ url: "/admin/brands", params: { page: 1, limit: 100 } }),
+      query: () => ({ url: "/admin/brands", params: { page: 1, limit: 10 } }),
     }),
     getAdminCategories: build.query<Paginated<LookupRow>, void>({
-      query: () => ({ url: "/admin/categories", params: { page: 1, limit: 100 } }),
+      query: () => ({ url: "/admin/categories", params: { page: 1, limit: 10 } }),
     }),
     deleteAdminProduct: build.mutation<unknown, string>({
       query: (id) => ({ url: `/admin/products/${id}`, method: "DELETE" }),

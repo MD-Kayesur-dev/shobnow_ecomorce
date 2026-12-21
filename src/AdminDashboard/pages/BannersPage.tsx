@@ -11,7 +11,7 @@ import {
   useUpdateAdminBannerMutation,
 } from "@/redux/features/admin/bannersApi";
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 10;
 const API_BASE = import.meta.env.VITE_API_ENDPOINT || "http://localhost:4001/api/v1";
 const SERVER_ORIGIN = API_BASE.replace(/\/api\/v\d+\/?$/, "");
 const TYPE_LABELS: Record<BannerType, string> = {
@@ -74,12 +74,19 @@ const BannersPage = () => {
   };
   const { data, isLoading, isFetching, isError, refetch } = useGetAdminBannersQuery(query);
   // Keep summary cards independent of the active table filters.
-  const { data: summaryData } = useGetAdminBannersQuery({ page: 1, limit: 100 });
+  const { data: summaryData } = useGetAdminBannersQuery({ page: 1, limit: 10 });
+  const { data: activeSummary } = useGetAdminBannersQuery({ page: 1, limit: 10, status: "ACTIVE" });
+  const { data: draftSummary } = useGetAdminBannersQuery({ page: 1, limit: 10, status: "DRAFT" });
+  const { data: primarySummary } = useGetAdminBannersQuery({ page: 1, limit: 10, type: "PRIMARY" });
+  const { data: secondarySummary } = useGetAdminBannersQuery({ page: 1, limit: 10, type: "SECONDARY" });
   const [createBanner, createState] = useCreateAdminBannerMutation();
   const [updateBanner, updateState] = useUpdateAdminBannerMutation();
   const [deleteBanner, deleteState] = useDeleteAdminBannerMutation();
   const banners = data?.data ?? [];
-  const allBanners = summaryData?.data ?? [];
+  const typeTotals: Partial<Record<BannerType, number>> = {
+    PRIMARY: primarySummary?.meta.total,
+    SECONDARY: secondarySummary?.meta.total,
+  };
   const filtered = useMemo(() => {
     const needle = search.trim().toLowerCase();
     if (!needle) return banners;
@@ -177,9 +184,9 @@ const BannersPage = () => {
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         <Stat label="Total banners" value={summaryData?.meta.total} />
-        <Stat label="Active" value={allBanners.filter((banner) => banner.status === "ACTIVE").length} tone="green" />
-        <Stat label="Drafts" value={allBanners.filter((banner) => banner.status === "DRAFT").length} tone="amber" />
-        {ALL_TYPES.slice(0, 2).map((kind) => <Stat key={kind} label={TYPE_LABELS[kind]} value={allBanners.filter((banner) => banner.type === kind).length} />)}
+        <Stat label="Active" value={activeSummary?.meta.total} tone="green" />
+        <Stat label="Drafts" value={draftSummary?.meta.total} tone="amber" />
+        {ALL_TYPES.slice(0, 2).map((kind) => <Stat key={kind} label={TYPE_LABELS[kind]} value={typeTotals[kind]} />)}
       </section>
 
       <section className="rounded-2xl border border-pink-100 bg-white p-4 shadow-sm">

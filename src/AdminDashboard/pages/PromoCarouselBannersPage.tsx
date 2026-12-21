@@ -11,7 +11,7 @@ import {
 } from "@/redux/features/promoCarousel/promoCarouselApi";
 import { getImageUrl } from "@/utils/imageUrl";
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 10;
 const emptyForm: PromoCarouselInput = {
   title: "",
   subtitle: "",
@@ -47,7 +47,7 @@ export default function PromoCarouselBannersPage() {
     limit: PAGE_SIZE,
     ...(statusFilter === "ALL" ? {} : { status: statusFilter }),
   });
-  const { data: activeSummary } = useGetAdminPromoCarouselBannersQuery({ page: 1, limit: 100, status: "ACTIVE" });
+  const { data: activeSummary } = useGetAdminPromoCarouselBannersQuery({ page: 1, limit: 10, status: "ACTIVE" });
   const [createBanner, createState] = useCreatePromoCarouselBannerMutation();
   const [updateBanner, updateState] = useUpdatePromoCarouselBannerMutation();
   const [deleteBanner] = useDeletePromoCarouselBannerMutation();
